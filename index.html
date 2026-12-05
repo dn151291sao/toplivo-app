@@ -42,7 +42,6 @@ hr{border-color:#392747}
 .fuel-switch{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
 .fuel-choice{padding:17px 8px;border-radius:14px;border:1px solid #49335e;background:#21182c;color:#bdaed0;font-weight:800;font-size:15px}
 .fuel-choice.active{background:linear-gradient(135deg,#9333ea,#6d28d9);color:white;border-color:#b66af5;box-shadow:0 4px 15px #6d28d955}
-
 .stats-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:15px}
 .stats-btn{padding:13px 5px;border-radius:12px;border:1px solid #49335e;background:#21182c;color:#bdaed0;font-weight:700;font-size:13px}
 .stats-btn.active{background:linear-gradient(135deg,#9333ea,#6d28d9);color:white;border-color:#a855f7}
@@ -53,6 +52,7 @@ hr{border-color:#392747}
 .hint{font-size:11px;color:#9d8bad;margin:5px 0 10px}
 .clickable{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .stats-period{font-size:12px;text-align:center;color:#bdaed0;margin:15px 0}
+.delete-btn{width:100%;padding:10px;margin-top:12px;background:#321c29;border:1px solid #673444;border-radius:10px;color:#f87171;font-size:12px}
 </style>
 </head>
 
@@ -77,7 +77,6 @@ hr{border-color:#392747}
 </div>
 
 <div class="card">
-
 <div class="row">
 <span>Продаж сегодня</span>
 <strong id="todayCount">0</strong>
@@ -96,16 +95,13 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 </div>
 
 <button class="action" onclick="openPage('debts')">💜 Долги клиентов</button>
-
 </div>
 </section>
 
 <!-- СТАТИСТИКА -->
 
 <section id="stats" class="hidden">
-
 <button class="back" onclick="openPage('home')">← Главная</button>
-
 <h2>📊 Статистика</h2>
 
 <div class="stats-switch">
@@ -142,87 +138,18 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 <div class="stats-caption">Общая прибыль</div>
 <div class="profit" id="statsProfit">0.00 грн</div>
 </div>
-
 <hr>
-
-<div class="row">
-<span>Количество продаж</span>
-<strong id="statsCount">0</strong>
-</div>
-
-<div class="row">
-<span>Общий оборот</span>
-<strong id="statsIncome">0 грн</strong>
-</div>
-
-<div class="row">
-<span>Стоимость закупки</span>
-<strong id="statsPurchase">0 грн</strong>
-</div>
-
-<div class="row">
-<span>Доход от доставки</span>
-<strong id="statsDelivery">0 грн</strong>
-</div>
-
-<div class="row">
-<span>Всего продано</span>
-<strong id="statsSold">0 л</strong>
-</div>
-
-<div class="row">
-<span>Фактически выдано</span>
-<strong id="statsActual">0 л</strong>
-</div>
-
+<div id="statsDetails"></div>
 </div>
 
 <div class="card">
 <h3>⛽ Дизель</h3>
-
-<div class="row">
-<span>Количество продаж</span>
-<strong id="dieselStatsCount">0</strong>
-</div>
-
-<div class="row">
-<span>Продано</span>
-<strong id="dieselStatsSold">0 л</strong>
-</div>
-
-<div class="row">
-<span>Оборот</span>
-<strong id="dieselStatsIncome">0 грн</strong>
-</div>
-
-<div class="row">
-<span>Прибыль</span>
-<strong class="profit" id="dieselStatsProfit">0 грн</strong>
-</div>
+<div id="dieselStats"></div>
 </div>
 
 <div class="card">
 <h3>⛽ Бензин</h3>
-
-<div class="row">
-<span>Количество продаж</span>
-<strong id="petrolStatsCount">0</strong>
-</div>
-
-<div class="row">
-<span>Продано</span>
-<strong id="petrolStatsSold">0 л</strong>
-</div>
-
-<div class="row">
-<span>Оборот</span>
-<strong id="petrolStatsIncome">0 грн</strong>
-</div>
-
-<div class="row">
-<span>Прибыль</span>
-<strong class="profit" id="petrolStatsProfit">0 грн</strong>
-</div>
+<div id="petrolStats"></div>
 </div>
 
 <div class="card">
@@ -237,15 +164,13 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 <strong id="statsPaidDebts">0 грн</strong>
 </div>
 <div id="statsPaidDebtList"></div>
-<div class="hint">Возврат долгов отображается отдельно и повторно не прибавляется к прибыли.</div>
+<div class="hint">Возврат долгов не прибавляется повторно к прибыли.</div>
 </div>
-
 </section>
 
 <!-- ТОПЛИВО -->
 
 <section id="fuel" class="hidden">
-
 <button class="back" onclick="openPage('home')">← Главная</button>
 <h2>⛽ Продажа топлива</h2>
 
@@ -269,13 +194,25 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 </div>
 
 <label>Цена на АЗС, грн/л</label>
-
 <input id="station" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Цена АЗС" onchange="rememberStation()">
 
-<div class="hint">Сохраняется до следующего изменения</div>
+<label>Моя скидка на АЗС, грн/л</label>
+<input id="discount" type="number" min="0" step="0.01" inputmode="decimal" value="4" onchange="rememberDiscount()">
+
+<div class="hint">Цена АЗС и скидка сохраняются до ручного изменения</div>
+
+<div class="result">
+<div class="row">
+<span>Цена после скидки</span>
+<strong id="afterDiscount">—</strong>
+</div>
+<div class="row">
+<span>Себестоимость × 0,92</span>
+<strong class="profit" id="liveBuyPrice">—</strong>
+</div>
+</div>
 
 <label>Моя цена продажи, грн/л</label>
-
 <input id="salePrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Цена продажи" onchange="rememberSalePrice()">
 
 <div class="hint" id="priceHint">Индивидуальная цена клиента</div>
@@ -283,11 +220,9 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 <button class="action secondary" onclick="savePrices()">💾 Сохранить цены</button>
 
 <label>Количество канистр по 20 л</label>
-
 <input id="cans" type="number" min="1" step="1" inputmode="numeric" placeholder="Количество">
 
 <label>Доставка</label>
-
 <select id="delivery">
 <option value="200">С доставкой — 200 грн</option>
 <option value="0">Без доставки</option>
@@ -301,6 +236,7 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 <div class="row"><span>Продано</span><strong id="sold"></strong></div>
 <div class="row"><span>Получено фактически</span><strong id="actual"></strong></div>
 <div class="row"><span>Цена АЗС</span><strong id="resultStation"></strong></div>
+<div class="row"><span>Скидка АЗС</span><strong id="resultDiscount"></strong></div>
 <div class="row"><span>Цена продажи</span><strong id="resultSell"></strong></div>
 <div class="row"><span>Закупка за литр</span><strong id="buyPrice"></strong></div>
 <div class="row"><span>Выручка</span><strong id="income"></strong></div>
@@ -323,50 +259,36 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 <h3>История продаж</h3>
 <div id="history">Продаж пока нет</div>
 </div>
-
 </section>
 
 <!-- ДОЛГИ -->
 
 <section id="debts" class="hidden">
-
 <button class="back" onclick="openPage('home')">← Главная</button>
-
 <h2>💜 Долги клиентов</h2>
 
 <div class="card">
-
 <h3>Добавить долг</h3>
-
 <label>Клиент</label>
 <select id="debtClient"></select>
-
 <label>Сумма долга, грн</label>
 <input id="debtAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Сумма">
-
 <label>Комментарий</label>
 <input id="debtComment" type="text" placeholder="Например: дизель">
-
 <button class="action" onclick="addDebt()">＋ Добавить долг</button>
-
 </div>
 
 <div class="card">
 <h3>Список долгов</h3>
 <div id="debtList">Долгов пока нет</div>
 </div>
-
 </section>
-
-<!-- ЗАПЧАСТИ -->
 
 <section id="parts" class="hidden">
 <button class="back" onclick="openPage('home')">← Главная</button>
 <h2>⚙️ Запчасти</h2>
 <div class="card">Раздел запчастей добавим следующим этапом.</div>
 </section>
-
-<!-- ЗАМЕТКИ -->
 
 <section id="notes" class="hidden">
 <button class="back" onclick="openPage('home')">← Главная</button>
@@ -375,12 +297,9 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 </section>
 
 <div class="small">МОЙ БИЗНЕС · Учет продаж</div>
-
 </div>
 
 <script>
-
-// ХРАНЕНИЕ ДАННЫХ
 
 const KEYS={
  clients:"businessClients",
@@ -391,8 +310,12 @@ const KEYS={
  petrolStation:"petrolStationPrice",
  petrolSell:"petrolSellPrice",
  clientPrices:"businessClientPricesV2",
- lastClients:"businessLastClientsV2"
+ lastClients:"businessLastClientsV2",
+ dieselDiscount:"dieselDiscountPrice",
+ petrolDiscount:"petrolDiscountPrice"
 };
+
+const COEFFICIENT=0.92;
 
 let selectedFuel="diesel";
 let selectedPeriod="today";
@@ -415,13 +338,13 @@ function write(key,value){
  localStorage.setItem(key,JSON.stringify(value));
 }
 
-function money(value){
- return Number(value||0).toFixed(2)+" грн";
-}
-
 function number(value){
  const n=Number(value);
  return Number.isFinite(n)?n:0;
+}
+
+function money(value){
+ return number(value).toFixed(2)+" грн";
 }
 
 function getClients(){
@@ -459,6 +382,10 @@ function allSales(){
  ];
 }
 
+function typeName(type){
+ return type==="petrol"?"Бензин":"Дизель";
+}
+
 // НАВИГАЦИЯ
 
 function openPage(page){
@@ -492,10 +419,6 @@ function openPage(page){
  window.scrollTo(0,0);
 }
 
-function typeName(type){
- return type==="petrol"?"Бензин":"Дизель";
-}
-
 function clearCalculation(){
  currentSale=null;
  el("result").classList.add("hidden");
@@ -509,7 +432,6 @@ function selectFuel(type){
  el("petrolBtn").classList.toggle("active",type==="petrol");
 
  clearCalculation();
-
  el("cans").value="";
 
  restoreLastClient();
@@ -517,17 +439,19 @@ function selectFuel(type){
  renderHistory();
 }
 
-// ЦЕНЫ ТОПЛИВА
+// ЦЕНЫ И СКИДКИ
 
 function priceKeys(){
  return selectedFuel==="petrol"
  ?{
   station:KEYS.petrolStation,
-  sell:KEYS.petrolSell
+  sell:KEYS.petrolSell,
+  discount:KEYS.petrolDiscount
  }
  :{
   station:KEYS.dieselStation,
-  sell:KEYS.dieselSell
+  sell:KEYS.dieselSell,
+  discount:KEYS.dieselDiscount
  };
 }
 
@@ -544,8 +468,6 @@ function getClientPrice(client,type){
   return prices[key];
  }
 
- // Восстанавливаем цену из старой истории продаж
-
  const history=getSalesData()[type]
  .filter(s=>
   (s.client||"")===client &&
@@ -556,8 +478,6 @@ function getClientPrice(client,type){
  if(history.length){
   return history[0].sellPrice;
  }
-
- // Старая общая цена только для продаж без клиента
 
  if(!client){
   const oldKey=type==="petrol"
@@ -582,17 +502,39 @@ function setClientPrice(client,type,price){
 function loadPrices(){
 
  const keys=priceKeys();
- const client=el("clientSelect").value;
 
  el("station").value=
   localStorage.getItem(keys.station)||"";
 
+ el("discount").value=
+  localStorage.getItem(keys.discount)??"4";
+
  el("salePrice").value=
-  getClientPrice(client,selectedFuel);
+  getClientPrice(el("clientSelect").value,selectedFuel);
 
  updatePriceHint();
-
+ updateBuyPrice();
  clearCalculation();
+}
+
+function updateBuyPrice(){
+
+ const station=Number(el("station").value);
+ const discount=Number(el("discount").value);
+
+ const valid=
+  el("station").value!=="" &&
+  el("discount").value!=="" &&
+  Number.isFinite(station) &&
+  Number.isFinite(discount) &&
+  discount>=0 &&
+  station>discount;
+
+ el("afterDiscount").textContent=
+  valid?money(station-discount)+" /л":"—";
+
+ el("liveBuyPrice").textContent=
+  valid?money((station-discount)*COEFFICIENT):"—";
 }
 
 function updatePriceHint(){
@@ -608,13 +550,33 @@ function rememberStation(){
 
  const station=Number(el("station").value);
 
- if(Number.isFinite(station)&&station>4){
+ if(Number.isFinite(station)&&station>0){
   localStorage.setItem(
    priceKeys().station,
    String(station)
   );
  }
 
+ updateBuyPrice();
+ clearCalculation();
+}
+
+function rememberDiscount(){
+
+ const discount=Number(el("discount").value);
+
+ if(
+  el("discount").value!=="" &&
+  Number.isFinite(discount) &&
+  discount>=0
+ ){
+  localStorage.setItem(
+   priceKeys().discount,
+   String(discount)
+  );
+ }
+
+ updateBuyPrice();
  clearCalculation();
 }
 
@@ -630,25 +592,44 @@ function rememberSalePrice(){
  clearCalculation();
 }
 
-function savePrices(){
+function validatePrices(){
 
  const station=Number(el("station").value);
+ const discount=Number(el("discount").value);
  const sell=Number(el("salePrice").value);
 
- if(!Number.isFinite(station)||station<=4){
-  alert("Проверьте цену АЗС");
-  return;
+ if(!Number.isFinite(station)||station<=0){
+  alert("Введите цену АЗС");
+  return false;
+ }
+
+ if(
+  el("discount").value==="" ||
+  !Number.isFinite(discount) ||
+  discount<0 ||
+  discount>=station
+ ){
+  alert("Проверьте размер скидки");
+  return false;
  }
 
  if(!Number.isFinite(sell)||sell<=0){
   alert("Введите цену продажи");
-  return;
+  return false;
  }
 
+ return true;
+}
+
+function savePrices(){
+
+ if(!validatePrices())return;
+
  rememberStation();
+ rememberDiscount();
  rememberSalePrice();
 
- alert("Цены сохранены");
+ alert("Цены и скидка сохранены");
 }
 
 // КЛИЕНТЫ
@@ -667,10 +648,8 @@ function restoreLastClient(){
  const last=read(KEYS.lastClients,{});
  const client=last[selectedFuel];
 
- if(client!==undefined){
-  el("clientSelect").value=
-   getClients().includes(client)?client:"";
- }
+ el("clientSelect").value=
+  getClients().includes(client)?client:"";
 }
 
 function clientChanged(){
@@ -707,7 +686,6 @@ function addClient(){
  }
 
  list.push(name);
-
  write(KEYS.clients,list);
 
  el("newClientName").value="";
@@ -733,7 +711,6 @@ function renderClients(){
   select.innerHTML="";
 
   const empty=document.createElement("option");
-
   empty.value="";
   empty.textContent="Выбрать клиента";
 
@@ -742,7 +719,6 @@ function renderClients(){
   list.forEach(name=>{
 
    const option=document.createElement("option");
-
    option.value=name;
    option.textContent=name;
 
@@ -752,7 +728,6 @@ function renderClients(){
   if(list.includes(old)){
    select.value=old;
   }
-
  });
 }
 
@@ -762,20 +737,13 @@ function calculate(){
 
  clearCalculation();
 
+ if(!validatePrices())return false;
+
  const station=Number(el("station").value);
+ const discount=Number(el("discount").value);
  const sellPrice=Number(el("salePrice").value);
  const cans=Number(el("cans").value);
  const delivery=Number(el("delivery").value);
-
- if(!Number.isFinite(station)||station<=4){
-  alert("Проверьте цену АЗС");
-  return false;
- }
-
- if(!Number.isFinite(sellPrice)||sellPrice<=0){
-  alert("Введите цену продажи");
-  return false;
- }
 
  if(!Number.isInteger(cans)||cans<1){
   alert("Введите количество канистр");
@@ -784,16 +752,20 @@ function calculate(){
 
  const sold=cans*20;
  const actual=cans*19;
- const buyPrice=(station-4)*0.92;
+
+ const buyPrice=(station-discount)*COEFFICIENT;
 
  const income=sold*sellPrice;
  const purchase=actual*buyPrice;
  const profit=income-purchase+delivery;
 
  currentSale={
+  id:Date.now()+"-"+Math.random().toString(36).slice(2),
   fuelType:selectedFuel,
   client:el("clientSelect").value,
   station,
+  discount,
+  coefficient:COEFFICIENT,
   sellPrice,
   cans,
   sold,
@@ -809,9 +781,10 @@ function calculate(){
  el("resultType").textContent=typeName(selectedFuel);
  el("sold").textContent=sold+" л";
  el("actual").textContent=actual+" л";
- el("resultStation").textContent=station.toFixed(2)+" грн/л";
- el("resultSell").textContent=sellPrice.toFixed(2)+" грн/л";
- el("buyPrice").textContent=buyPrice.toFixed(2)+" грн/л";
+ el("resultStation").textContent=money(station)+"/л";
+ el("resultDiscount").textContent=money(discount)+"/л";
+ el("resultSell").textContent=money(sellPrice)+"/л";
+ el("buyPrice").textContent=money(buyPrice)+"/л";
  el("income").textContent=money(income);
  el("purchase").textContent=money(purchase);
  el("deliveryCost").textContent="+"+money(delivery);
@@ -827,11 +800,10 @@ function saveSale(){
  if(!calculate())return;
 
  const sale={...currentSale};
+ const keys=priceKeys();
 
- localStorage.setItem(
-  priceKeys().station,
-  String(sale.station)
- );
+ localStorage.setItem(keys.station,String(sale.station));
+ localStorage.setItem(keys.discount,String(sale.discount));
 
  setClientPrice(
   sale.client,
@@ -857,7 +829,7 @@ function saveSale(){
  alert("Продажа сохранена");
 }
 
-// ИСТОРИЯ ПРОДАЖ
+// ИСТОРИЯ И УДАЛЕНИЕ ПРОДАЖ
 
 function makeRow(label,value,highlight=false){
 
@@ -871,7 +843,8 @@ function makeRow(label,value,highlight=false){
  amount.textContent=value;
 
  if(highlight){
-  amount.style.color="#c084fc";
+  amount.classList.add("profit");
+  amount.style.fontSize="15px";
  }
 
  row.append(name,amount);
@@ -879,10 +852,48 @@ function makeRow(label,value,highlight=false){
  return row;
 }
 
+function deleteSale(type,index){
+
+ const data=getSalesData();
+ const sale=data[type][index];
+
+ if(!sale)return;
+
+ const message=
+  "Удалить продажу?\n\n"+
+  (sale.client||"Без клиента")+"\n"+
+  typeName(type)+" · "+sale.sold+" л\n"+
+  "Прибыль: "+money(sale.profit)+"\n\n"+
+  "Это действие нельзя отменить.";
+
+ if(!confirm(message))return;
+
+ // Сохраняем цену клиента независимо от удаления истории
+
+ const client=sale.client||"";
+ const savedPrice=getClientPrice(client,type);
+
+ if(Number(savedPrice)>0){
+  setClientPrice(client,type,savedPrice);
+ }
+
+ data[type].splice(index,1);
+
+ write(KEYS.sales,data);
+
+ renderHistory();
+ updateDashboard();
+
+ if(!el("stats").classList.contains("hidden")){
+  renderStats();
+ }
+}
+
 function renderHistory(){
 
  const box=el("history");
- const list=getSalesData()[selectedFuel];
+ const type=selectedFuel;
+ const list=getSalesData()[type];
 
  box.innerHTML="";
 
@@ -891,7 +902,9 @@ function renderHistory(){
   return;
  }
 
- list.slice().reverse().forEach(sale=>{
+ for(let index=list.length-1;index>=0;index--){
+
+  const sale=list[index];
 
   const item=document.createElement("div");
   item.className="item";
@@ -912,8 +925,23 @@ function renderHistory(){
    )
   );
 
+  if(sale.discount!==undefined){
+   item.appendChild(
+    makeRow("Скидка АЗС",money(sale.discount)+"/л")
+   );
+  }
+
+  const btn=document.createElement("button");
+
+  btn.className="delete-btn";
+  btn.textContent="🗑 Удалить продажу";
+
+  btn.onclick=()=>deleteSale(type,index);
+
+  item.appendChild(btn);
+
   box.appendChild(item);
- });
+ }
 }
 
 // ДОЛГИ
@@ -1034,7 +1062,7 @@ function renderDebts(){
  });
 }
 
-// ДАТЫ И СТАТИСТИКА
+// СТАТИСТИКА
 
 function dateKey(value){
 
@@ -1050,10 +1078,7 @@ function dateKey(value){
 }
 
 function formatDate(value){
-
- if(!value)return "";
-
- return value.split("-").reverse().join(".");
+ return value?value.split("-").reverse().join("."):"";
 }
 
 function selectPeriod(period){
@@ -1070,35 +1095,17 @@ function selectPeriod(period){
  };
 
  Object.keys(buttons).forEach(key=>{
-  el(buttons[key]).classList.toggle(
-   "active",
-   key===period
-  );
+  el(buttons[key]).classList.toggle("active",key===period);
  });
 
- el("singleDateBox").classList.toggle(
-  "hidden",
-  period!=="day"
- );
-
- el("customDates").classList.toggle(
-  "hidden",
-  period!=="custom"
- );
+ el("singleDateBox").classList.toggle("hidden",period!=="day");
+ el("customDates").classList.toggle("hidden",period!=="custom");
 
  const today=dateKey(new Date());
 
- if(!el("statsDay").value){
-  el("statsDay").value=today;
- }
-
- if(!el("statsFrom").value){
-  el("statsFrom").value=today;
- }
-
- if(!el("statsTo").value){
-  el("statsTo").value=today;
- }
+ if(!el("statsDay").value)el("statsDay").value=today;
+ if(!el("statsFrom").value)el("statsFrom").value=today;
+ if(!el("statsTo").value)el("statsTo").value=today;
 
  renderStats();
 }
@@ -1111,40 +1118,26 @@ function getPeriod(){
  let end=dateKey(now);
 
  if(selectedPeriod==="yesterday"){
-
   const yesterday=new Date(now);
-
   yesterday.setDate(yesterday.getDate()-1);
-
-  start=dateKey(yesterday);
-  end=start;
+  start=end=dateKey(yesterday);
  }
 
  if(selectedPeriod==="week"){
-
   const monday=new Date(now);
-  const shift=(monday.getDay()+6)%7;
-
-  monday.setDate(monday.getDate()-shift);
-
+  monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
   start=dateKey(monday);
  }
 
  if(selectedPeriod==="month"){
-
-  start=dateKey(
-   new Date(now.getFullYear(),now.getMonth(),1)
-  );
+  start=dateKey(new Date(now.getFullYear(),now.getMonth(),1));
  }
 
  if(selectedPeriod==="day"){
-
-  start=el("statsDay").value;
-  end=start;
+  start=end=el("statsDay").value;
  }
 
  if(selectedPeriod==="custom"){
-
   start=el("statsFrom").value;
   end=el("statsTo").value;
  }
@@ -1168,8 +1161,17 @@ function sum(list,key){
 }
 
 function turnover(list){
-
  return sum(list,"income")+sum(list,"delivery");
+}
+
+function fillRows(id,rows){
+
+ const box=el(id);
+ box.innerHTML="";
+
+ rows.forEach(([label,value,highlight])=>{
+  box.appendChild(makeRow(label,value,highlight));
+ });
 }
 
 function renderStats(){
@@ -1195,22 +1197,28 @@ function renderStats(){
  ?money(sum(sales,"profit"))
  :"—";
 
- el("statsCount").textContent=sales.length;
- el("statsIncome").textContent=money(turnover(sales));
- el("statsPurchase").textContent=money(sum(sales,"purchase"));
- el("statsDelivery").textContent=money(sum(sales,"delivery"));
- el("statsSold").textContent=sum(sales,"sold")+" л";
- el("statsActual").textContent=sum(sales,"actual")+" л";
+ fillRows("statsDetails",[
+  ["Количество продаж",sales.length],
+  ["Общий оборот",money(turnover(sales))],
+  ["Стоимость закупки",money(sum(sales,"purchase"))],
+  ["Доход от доставки",money(sum(sales,"delivery"))],
+  ["Всего продано",sum(sales,"sold")+" л"],
+  ["Фактически выдано",sum(sales,"actual")+" л"]
+ ]);
 
- el("dieselStatsCount").textContent=diesel.length;
- el("dieselStatsSold").textContent=sum(diesel,"sold")+" л";
- el("dieselStatsIncome").textContent=money(turnover(diesel));
- el("dieselStatsProfit").textContent=money(sum(diesel,"profit"));
+ fillRows("dieselStats",[
+  ["Количество продаж",diesel.length],
+  ["Продано",sum(diesel,"sold")+" л"],
+  ["Оборот",money(turnover(diesel))],
+  ["Прибыль",money(sum(diesel,"profit")),true]
+ ]);
 
- el("petrolStatsCount").textContent=petrol.length;
- el("petrolStatsSold").textContent=sum(petrol,"sold")+" л";
- el("petrolStatsIncome").textContent=money(turnover(petrol));
- el("petrolStatsProfit").textContent=money(sum(petrol,"profit"));
+ fillRows("petrolStats",[
+  ["Количество продаж",petrol.length],
+  ["Продано",sum(petrol,"sold")+" л"],
+  ["Оборот",money(turnover(petrol))],
+  ["Прибыль",money(sum(petrol,"profit")),true]
+ ]);
 
  renderClientStats(sales);
 
@@ -1250,13 +1258,10 @@ function renderStats(){
 function renderClientStats(sales){
 
  const box=el("statsClients");
-
  box.innerHTML="";
 
  if(!sales.length){
-
   box.textContent="Продаж за период нет";
-
   return;
  }
 
@@ -1330,15 +1335,19 @@ function updateDashboard(){
   money(sum(unpaid,"amount"));
 }
 
-// ОБНОВЛЕНИЕ РАСЧЕТА ПРИ ИЗМЕНЕНИИ ПОЛЕЙ
+// ОБНОВЛЕНИЕ РАСЧЕТА
 
-["station","salePrice","cans","delivery"].forEach(id=>{
+["station","discount","salePrice","cans","delivery"].forEach(id=>{
 
- el(id).addEventListener("input",clearCalculation);
+ el(id).addEventListener("input",()=>{
 
+  clearCalculation();
+
+  if(id==="station"||id==="discount"){
+   updateBuyPrice();
+  }
+ });
 });
-
-// ОБНОВЛЕНИЕ ПРИ ВОЗВРАЩЕНИИ В ПРИЛОЖЕНИЕ
 
 document.addEventListener("visibilitychange",()=>{
 
@@ -1352,7 +1361,7 @@ document.addEventListener("visibilitychange",()=>{
  }
 });
 
-// ЗАПУСК ПРИЛОЖЕНИЯ
+// ЗАПУСК
 
 renderClients();
 restoreLastClient();
@@ -1364,4 +1373,5 @@ updateDashboard();
 </script>
 </body>
 </html>
+
 
