@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -318,7 +319,7 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 
 <div class="row"><span>Вид топлива</span><strong id="resultType"></strong></div>
 
-<div class="row"><span>Продано</span><strong id="sold"></strong></div>
+<div class="row"><span>Расчётный объём (по договорённости)</span><strong id="sold"></strong></div>
 
 <div class="row"><span>Получено фактически</span><strong id="actual"></strong></div>
 
@@ -897,7 +898,7 @@ function calculate(){
  }
 
  const actual=cans*20-Math.floor(cans);
- const sold=actual;
+ const sold=cans*20;
  const buyPrice=(station-discount)*COEFFICIENT;
  const income=sold*sellPrice;
  const purchase=actual*buyPrice;
@@ -1060,7 +1061,7 @@ function renderHistory(){
   item.appendChild(
    makeRow(
     sale.client||"Без клиента",
-    number(sale.sold)+" л"
+    number(sale.actual)+" л факт. / "+number(sale.sold)+" л расч."
    )
   );
 
@@ -1373,7 +1374,7 @@ function renderStats(){
   ["Общий оборот",money(turnover(sales))],
   ["Стоимость закупки",money(sum(sales,"purchase"))],
   ["Доход от доставки",money(sum(sales,"delivery"))],
-  ["Всего продано",sum(sales,"sold")+" л"],
+  ["Расчётный объём",sum(sales,"sold")+" л"],
   ["Фактически выдано",sum(sales,"actual")+" л"]
 
  ]);
@@ -1381,7 +1382,7 @@ function renderStats(){
  fillRows("dieselStats",[
 
   ["Количество продаж",diesel.length],
-  ["Продано",sum(diesel,"sold")+" л"],
+  ["Расчётный объём",sum(diesel,"sold")+" л"],
   ["Оборот",money(turnover(diesel))],
   ["Прибыль",money(sum(diesel,"profit")),true]
 
@@ -1390,7 +1391,7 @@ function renderStats(){
  fillRows("petrolStats",[
 
   ["Количество продаж",petrol.length],
-  ["Продано",sum(petrol,"sold")+" л"],
+  ["Расчётный объём",sum(petrol,"sold")+" л"],
   ["Оборот",money(turnover(petrol))],
   ["Прибыль",money(sum(petrol,"profit")),true]
 
@@ -1480,11 +1481,11 @@ function renderClientStats(sales){
   );
 
   item.appendChild(
-   makeRow("Дизель",sum(diesel,"sold")+" л")
+   makeRow("Дизель",sum(diesel,"actual")+" л факт.")
   );
 
   item.appendChild(
-   makeRow("Бензин",sum(petrol,"sold")+" л")
+   makeRow("Бензин",sum(petrol,"actual")+" л факт.")
   );
 
   item.appendChild(
@@ -2081,7 +2082,7 @@ generatePurchaseReport();
 <script>
 (function(){
 
- const APP_VERSION = 4;
+ const APP_VERSION = 5;
 
  const VERSION_KEY = "businessConfirmedVersion";
 
