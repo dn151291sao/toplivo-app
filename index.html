@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -426,8 +427,10 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 <h2>📝 Заметки</h2>
 
 <div class="card">
-Раздел заметок добавим следующим этапом.
-</div>
+<label>Тип заметки</label><select id="noteType" onchange="noteFields()"><option value="task">Обычная задача</option><option value="fuel">Заказ топлива</option></select>
+<div id="noteFuel" class="hidden"><label>Клиент</label><input id="noteClient" list="noteClients"><datalist id="noteClients"></datalist><label>Топливо</label><select id="noteFuelType"><option value="diesel">Дизель</option><option value="petrol">Бензин</option></select><label>Литры</label><input id="noteLiters" type="number" min="0" step="any"></div>
+<label>Дата и время</label><input id="noteWhen" type="datetime-local"><label>Заметка</label><input id="noteText" placeholder="Что нужно сделать?"><button class="action" id="noteSave" onclick="saveNote()">Сохранить</button><button class="action secondary hidden" id="noteCancel" onclick="resetNote()">Отмена</button>
+</div><div class="card" id="noteHistory"></div>
 
 </section>
 
@@ -465,6 +468,15 @@ function deletePart(id){if(!confirm("Удалить операцию и связ
 function deleteExpense(id){if(!confirm("Удалить расход?"))return;write("businessExpensesV1",expenseData().filter(x=>x.id!==id));renderExtra();updateDashboard()}
 function renderExtra(){const sel=el("partClient"),old=sel.value;sel.replaceChildren(new Option("Выбрать клиента",""),new Option("Для себя","self"),...partClients().map(n=>new Option(n,"c:"+n)));if([...sel.options].some(o=>o.value===old))sel.value=old;partPreview();for(const [id,list,isPart] of [["partHistory",partsData(),true],["expenseHistory",expenseData(),false]]){const box=el(id);box.replaceChildren();for(const x of [...list].reverse()){const item=document.createElement("div");item.className="item";item.append(makeRow(formatDate(dateKey(x.date)),money(x.amount)),makeRow(isPart?x.client:"Расход",x.comment||"—"));if(isPart)item.append(makeRow("Закупка",money(x.cost)),makeRow("Прибыль",money(x.profit)));if(isPart||!x.partId){const b=document.createElement("button");b.className="action secondary";b.textContent="Удалить";b.onclick=()=>isPart?deletePart(x.id):deleteExpense(x.id);item.append(b)}box.append(item)}}}
 function renderExtraStats(start,end){const p=partsData().filter(x=>inPeriod(x.date,start,end)),e=expenseData().filter(x=>inPeriod(x.date,start,end)),fuel=allSales().filter(x=>inPeriod(x.date,start,end)),gross=sum(fuel,"profit")+sum(p,"profit");el("statsProfit").textContent=money(gross);fillRows("extraStats",[["Закупка запчастей",money(sum(p,"cost"))],["Прибыль запчастей",money(sum(p,"profit"))],["Расходы",money(sum(e,"amount"))],["После расходов",money(gross-sum(e,"amount")),true]])}
+
+let editingNote=null;
+function notesData(){return read("businessNotesV1",[])}
+function noteFields(){el("noteFuel").classList.toggle("hidden",el("noteType").value!=="fuel")}
+function resetNote(){editingNote=null;for(const id of ["noteClient","noteLiters","noteWhen","noteText"])el(id).value="";el("noteType").value="task";el("noteSave").textContent="Сохранить";el("noteCancel").classList.add("hidden");noteFields()}
+function saveNote(){const type=el("noteType").value,client=el("noteClient").value.trim(),liters=Number(el("noteLiters").value),when=el("noteWhen").value,text=el("noteText").value.trim();if(type==="fuel"&&(!client||!Number.isFinite(liters)||liters<=0||!when))return alert("Укажите клиента, литры и время доставки");if(type==="task"&&!text)return alert("Введите задачу");const a=notesData(),old=a.find(x=>x.id===editingNote);const n={id:old?.id||Date.now()+"-"+Math.random().toString(36).slice(2),type,client,liters,when,text,fuelType:el("noteFuelType").value,done:old?.done||false};write("businessNotesV1",[...a.filter(x=>x.id!==n.id),n]);resetNote();renderNotes()}
+function editNote(n){editingNote=n.id;el("noteType").value=n.type;el("noteClient").value=n.client||"";el("noteLiters").value=n.liters||"";el("noteWhen").value=n.when||"";el("noteText").value=n.text||"";el("noteFuelType").value=n.fuelType||"diesel";el("noteSave").textContent="Сохранить изменения";el("noteCancel").classList.remove("hidden");noteFields();el("noteType").scrollIntoView({block:"center"})}
+function renderNotes(){const list=el("noteHistory");list.replaceChildren();el("noteClients").replaceChildren(...read(KEYS.clients,[]).filter(x=>typeof x==="string").map(x=>new Option(x,x)));const a=notesData().sort((a,b)=>Number(a.done)-Number(b.done)||(a.when||"9999").localeCompare(b.when||"9999"));if(!a.length)list.textContent="Нет заметок";for(const n of a){const item=document.createElement("div");item.className="item";const title=document.createElement("strong");title.textContent=(n.done?"✓ ":"")+(n.type==="fuel"?n.client+" · "+n.liters+" л · "+typeName(n.fuelType):n.text);item.append(title);if(n.when)item.append(makeRow("Срок",n.when.replace("T"," ")));if(!n.done&&n.when&&new Date(n.when)<new Date())item.append(makeRow("Статус","Просрочено"));if(n.type==="fuel"&&n.text)item.append(makeRow("Заметка",n.text));for(const [label,fn] of [[n.done?"Вернуть в задачи":"Выполнено",()=>{write("businessNotesV1",notesData().map(x=>x.id===n.id?{...x,done:!x.done}:x));renderNotes()}],["Редактировать",()=>editNote(n)],["Удалить",()=>{if(confirm("Удалить заметку?")){write("businessNotesV1",notesData().filter(x=>x.id!==n.id));if(editingNote===n.id)resetNote();renderNotes()}}]]){const b=document.createElement("button");b.className="action secondary";b.textContent=label;b.onclick=fn;item.append(b)}list.append(item)}}
+
 let graphHidden=false;
 function renderGraph(){
  const sel=el("clientGraphName"),old=sel.value,all=allSales(),names=[...new Set(all.map(x=>x.client||"Без клиента"))].sort();
@@ -498,6 +510,13 @@ function renderGraph(){
  const history=document.createElement("div");
  function showHistory(day){history.replaceChildren();for(const x of [...a].sort((a,b)=>new Date(b.date)-new Date(a.date)).filter(x=>!day||dateKey(x.date)===day)){history.append(makeRow(formatDate(dateKey(x.date))+" · "+typeName(x.fuelType),number(x.sold)+" л"));if(!graphHidden)history.append(makeRow("Прибыль",money(x.profit),true));}}
  for(const d of dates){const v=groups.get(d)||0,b=document.createElement("button");b.style.cssText="background:transparent;border:0;color:inherit;min-width:64px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:200px";const label=document.createElement("span");label.style.fontSize="11px";label.textContent=Number(v.toFixed(2));const bar=document.createElement("div");bar.style.cssText=`width:30px;height:${Math.max(2,Math.abs(v)/max*145)}px;background:${v<0?"#f87171":"#a855f7"};border-radius:4px`;const date=document.createElement("span");date.style.fontSize="11px";date.textContent=formatDate(d).slice(0,5);b.append(label,bar,date);b.onclick=()=>showHistory(d);chart.append(b);}
+ let barWidth=64, pinch=null;
+ const controls=document.createElement("div"), fit=document.createElement("button"), slider=document.createElement("input");
+ fit.className="action secondary";fit.textContent="Весь период";slider.type="range";slider.min="1";slider.max="100";slider.value="64";slider.setAttribute("aria-label","Масштаб графика");controls.append(fit,slider);box.insertBefore(controls,scroll);
+ function zoom(w){barWidth=Math.max(1,Math.min(100,w));slider.value=barWidth;chart.style.gap="0";chart.style.minWidth="0";for(const b of chart.children){b.style.minWidth="0";b.style.width=barWidth+"px";b.style.flex="0 0 "+barWidth+"px";b.children[1].style.width=Math.max(1,Math.min(30,barWidth*.65))+"px";for(const t of [b.children[0],b.children[2]]){t.style.fontSize=Math.max(6,Math.min(11,barWidth*.35))+"px";t.style.visibility=barWidth<13?"hidden":"visible";t.style.whiteSpace="nowrap"}}}
+ fit.onclick=()=>{zoom(scroll.clientWidth/dates.length);scroll.scrollLeft=0};slider.oninput=()=>zoom(Number(slider.value));
+ const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ scroll.addEventListener("touchstart",e=>{if(e.touches.length===2){pinch={distance:distance(e.touches),width:barWidth};e.preventDefault()}},{passive:false});scroll.addEventListener("touchmove",e=>{if(pinch&&e.touches.length===2){e.preventDefault();zoom(pinch.width*distance(e.touches)/Math.max(1,pinch.distance))}},{passive:false});for(const event of ["touchend","touchcancel"])scroll.addEventListener(event,()=>pinch=null);
  const reset=document.createElement("button");reset.className="action secondary";reset.textContent="Все заказы периода";reset.onclick=()=>showHistory();box.append(reset,history);showHistory();
 }
 
@@ -589,6 +608,7 @@ function openPage(page){
  el(page).classList.remove("hidden");
 
  if(page==="parts"||page==="expenses")renderExtra();
+ if(page==="notes")renderNotes();
  if(page==="fuel"){
   renderClients();
   restoreLastClient();
@@ -1644,6 +1664,7 @@ function setStatus(text,color){
 }
 
 function refreshApp(){
+ if(!el("notes").classList.contains("hidden"))renderNotes();
 
  renderClients();
  restoreLastClient();
@@ -1670,7 +1691,7 @@ try{
 
  const {
   startSync
- }=await import("./sync.js?v=4");
+ }=await import("./sync.js?v=8");
 
  loginForm.addEventListener("submit",async event=>{
 
@@ -2153,7 +2174,7 @@ generatePurchaseReport();
 <script>
 (function(){
 
- const APP_VERSION = 7;
+ const APP_VERSION = 8;
 
  const VERSION_KEY = "businessConfirmedVersion";
 
@@ -2266,4 +2287,3 @@ generatePurchaseReport();
  
 </body>
 </html>
-
