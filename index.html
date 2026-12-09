@@ -1,4 +1,1564 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17131f">
+<title>Мой бизнес</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#17131f;color:#f5f0ff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.app{max-width:420px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.logo{font-size:23px;font-weight:800}
+.logo span{color:#a855f7}
+.status{font-size:11px;color:#b9a8d1}
+h2{font-size:18px;margin:0 0 18px}
+h3{font-size:15px;margin:0 0 12px}
+.hidden,[hidden]{display:none!important}
+.wheel{position:relative;width:300px;height:300px;margin:0 auto 25px;border-radius:50%;background:linear-gradient(145deg,#211a2d,#120f19);box-shadow:12px 12px 30px #0d0a12,-8px -8px 24px #30253d}
+.center{position:absolute;width:112px;height:112px;left:94px;top:94px;border-radius:50%;background:#1b1525;box-shadow:inset 5px 5px 12px #0d0a12,inset -4px -4px 10px #30233e;display:flex;align-items:center;justify-content:center;text-align:center;color:#bda5d9;font-size:13px}
+.wheel-btn{position:absolute;width:108px;height:108px;border:1px solid #5b3679;border-radius:50%;background:linear-gradient(145deg,#30203f,#1a1324);color:#eee2ff;box-shadow:6px 6px 14px #100c17,-4px -4px 12px #352641;font-size:14px;font-weight:700}
+.fuel{top:8px;left:96px}
+.parts{bottom:8px;left:96px}
+.notes{top:96px;left:8px;width:78px;height:78px;font-size:11px}
+.card{background:linear-gradient(145deg,#241b30,#191320);border:1px solid #342342;border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:8px 8px 20px #100c16}
+label{display:block;color:#bdaed0;font-size:12px;margin-top:13px}
+input,select{display:block;width:100%;min-width:0;background:#17121f;border:1px solid #443052;border-radius:12px;color:white;padding:13px;margin:8px 0;font-size:16px;outline:none;color-scheme:dark}
+input:focus,select:focus{border-color:#a855f7}
+button{font-family:inherit;cursor:pointer}
+.action{width:100%;border:0;border-radius:13px;padding:14px;margin-top:12px;background:linear-gradient(135deg,#9333ea,#6d28d9);color:white;font-weight:700;font-size:14px}
+.secondary{background:#241a30;border:1px solid #49335e}
+.back{background:none;color:#c084fc;border:0;padding:0;margin-bottom:20px;font-size:15px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:11px 0;font-size:13px;color:#c7b6d9}
+.row strong{color:#f5f0ff;text-align:right}
+.profit{color:#c084fc!important;font-size:23px;font-weight:800}
+.result{margin-top:18px;padding:15px;border-radius:15px;background:#17121f}
+.item{background:#1a1423;border:1px solid #392747;border-radius:13px;padding:12px;margin-top:10px}
+.item .row{margin:5px 0}
+.small{color:#8f7da5;font-size:11px;text-align:center;margin:20px 0}
+hr{border-color:#392747}
+.fuel-switch{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.fuel-choice{padding:17px 8px;border-radius:14px;border:1px solid #49335e;background:#21182c;color:#bdaed0;font-weight:800;font-size:15px}
+.fuel-choice.active{background:linear-gradient(135deg,#9333ea,#6d28d9);color:white;border-color:#b66af5;box-shadow:0 4px 15px #6d28d955}
+.stats-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:15px}
+.stats-btn{padding:13px 5px;border-radius:12px;border:1px solid #49335e;background:#21182c;color:#bdaed0;font-weight:700;font-size:13px}
+.stats-btn.active{background:linear-gradient(135deg,#9333ea,#6d28d9);color:white;border-color:#a855f7}
+.stats-total{text-align:center;padding:20px 5px}
+.stats-total .profit{font-size:32px;margin-top:10px}
+.stats-caption{font-size:12px;color:#bdaed0}
+.date-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.hint{font-size:11px;color:#9d8bad;margin:5px 0 10px}
+.clickable{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.stats-period{font-size:12px;text-align:center;color:#bdaed0;margin:15px 0}
+.delete-btn{width:100%;padding:10px;margin-top:12px;background:#321c29;border:1px solid #673444;border-radius:10px;color:#f87171;font-size:12px}
+.login-screen{position:fixed;inset:0;z-index:9999;background:#17131f;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.login-screen .card{width:100%;max-width:380px}
+.login-error{color:#f87171;font-size:13px;margin-top:15px}
+button:disabled{opacity:.6;cursor:default}
+</style>
+</head>
+
+<body>
+
+<!-- АВТОРИЗАЦИЯ -->
+
+<div id="loginScreen" class="login-screen">
+<div class="card">
+
+<div class="logo" style="text-align:center;margin-bottom:25px">
+МОЙ <span>БИЗНЕС</span>
+</div>
+
+<h2>Вход в приложение</h2>
+
+<form id="loginForm">
+
+<label>Электронная почта</label>
+<input id="loginEmail" type="email"
+autocomplete="username" placeholder="Email" required>
+
+<label>Пароль</label>
+<input id="loginPassword" type="password"
+autocomplete="current-password" placeholder="Пароль" required>
+
+<button class="action" id="loginButton" type="submit" disabled>
+Подключение...
+</button>
+
+<div id="loginError" class="login-error"></div>
+
+</form>
+</div>
+</div>
+
+<div class="app" id="businessApp" hidden>
+
+<header>
+<div class="logo">МОЙ <span>БИЗНЕС</span></div>
+<div class="status">● Подключение</div>
+</header>
+
+<!-- ГЛАВНЫЙ ЭКРАН -->
+
+<section id="home">
+<h2>Главное меню</h2>
+
+<div class="wheel">
+<button class="wheel-btn fuel" onclick="openPage('fuel')">⛽<br>Топливо</button>
+<button class="wheel-btn parts" onclick="openPage('parts')">⚙️<br>Запчасти</button>
+<button class="wheel-btn notes" onclick="openPage('notes')">📝<br>Заметки</button>
+<div class="center">МОЙ<br>БИЗНЕС</div>
+</div>
+
+<div class="card">
+
+<div class="row">
+<span>Продаж сегодня</span>
+<strong id="todayCount">0</strong>
+</div>
+
+<div class="row clickable" role="button" tabindex="0"
+onclick="openPage('stats')"
+onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPage('stats')}">
+<span>Прибыль сегодня</span>
+<strong class="profit" id="todayProfit">0 грн</strong>
+</div>
+
+<div class="row">
+<span>Долги клиентов</span>
+<strong id="totalDebt">0 грн</strong>
+</div>
+
+<button class="action" onclick="openPage('debts')">💜 Долги клиентов</button>
+
+</div>
+</section>
+
+<!-- СТАТИСТИКА -->
+
+<section id="stats" class="hidden">
+
+<button class="back" onclick="openPage('home')">← Главная</button>
+
+<h2>📊 Статистика</h2>
+
+<div class="stats-switch">
+
+<button id="periodToday" class="stats-btn active" onclick="selectPeriod('today')">Сегодня</button>
+
+<button id="periodYesterday" class="stats-btn" onclick="selectPeriod('yesterday')">Вчера</button>
+
+<button id="periodWeek" class="stats-btn" onclick="selectPeriod('week')">Неделя</button>
+
+<button id="periodMonth" class="stats-btn" onclick="selectPeriod('month')">Текущий месяц</button>
+
+<button id="periodDay" class="stats-btn" onclick="selectPeriod('day')">Выбрать день</button>
+
+<button id="periodCustom" class="stats-btn" onclick="selectPeriod('custom')">Выбрать период</button>
+
+</div>
+
+<div id="singleDateBox" class="card hidden">
+
+<label>Выберите день</label>
+<input id="statsDay" type="date" onchange="renderStats()">
+
+</div>
+
+<div id="customDates" class="card hidden">
+
+<div class="date-grid">
+
+<div>
+<label>С даты</label>
+<input id="statsFrom" type="date" onchange="renderStats()">
+</div>
+
+<div>
+<label>По дату</label>
+<input id="statsTo" type="date" onchange="renderStats()">
+</div>
+
+</div>
+</div>
+
+<div id="statsPeriodLabel" class="stats-period"></div>
+
+<div class="card">
+
+<div class="stats-total">
+<div class="stats-caption">Общая прибыль</div>
+<div class="profit" id="statsProfit">0.00 грн</div>
+</div>
+
+<hr>
+
+<div id="statsDetails"></div>
+
+</div>
+
+<div class="card">
+<h3>⛽ Дизель</h3>
+<div id="dieselStats"></div>
+</div>
+
+<div class="card">
+<h3>⛽ Бензин</h3>
+<div id="petrolStats"></div>
+</div>
+
+<div class="card">
+<h3>👥 Статистика по клиентам</h3>
+<div id="statsClients">Продаж пока нет</div>
+</div>
+
+<div class="card">
+
+<h3>💜 Оплаченные долги за период</h3>
+
+<div class="row">
+<span>Получено</span>
+<strong id="statsPaidDebts">0 грн</strong>
+</div>
+
+<div id="statsPaidDebtList"></div>
+
+<div class="hint">
+Возврат долгов не прибавляется повторно к прибыли.
+</div>
+
+</div>
+</section>
+
+<!-- ТОПЛИВО -->
+
+<section id="fuel" class="hidden">
+
+<button class="back" onclick="openPage('home')">← Главная</button>
+
+<h2>⛽ Продажа топлива</h2>
+
+<div class="fuel-switch">
+
+<button id="dieselBtn" class="fuel-choice active" onclick="selectFuel('diesel')">⛽ ДИЗЕЛЬ</button>
+
+<button id="petrolBtn" class="fuel-choice" onclick="selectFuel('petrol')">⛽ БЕНЗИН</button>
+
+</div>
+
+<div class="card">
+
+<h3>Клиент</h3>
+
+<select id="clientSelect" onchange="clientChanged()"></select>
+
+<button class="action secondary" onclick="showNewClient()">＋ Добавить клиента</button>
+
+<div id="newClientBox" class="hidden">
+
+<label>Имя нового клиента</label>
+
+<input id="newClientName" type="text" placeholder="Введите имя">
+
+<button class="action" onclick="addClient()">Сохранить клиента</button>
+
+</div>
+
+<label>Цена на АЗС, грн/л</label>
+
+<input id="station" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Цена АЗС" onchange="rememberStation()">
+
+<label>Моя скидка на АЗС, грн/л</label>
+
+<input id="discount" type="number" min="0" step="0.01" inputmode="decimal" value="4" onchange="rememberDiscount()">
+
+<div class="hint">
+Цена АЗС и скидка сохраняются до ручного изменения
+</div>
+
+<div class="result">
+
+<div class="row">
+<span>Цена после скидки</span>
+<strong id="afterDiscount">—</strong>
+</div>
+
+<div class="row">
+<span>Себестоимость × 0,92</span>
+<strong class="profit" id="liveBuyPrice">—</strong>
+</div>
+
+</div>
+
+<label>Моя цена продажи, грн/л</label>
+
+<input id="salePrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Цена продажи" onchange="rememberSalePrice()">
+
+<div class="hint" id="priceHint">
+Индивидуальная цена клиента
+</div>
+
+<button class="action secondary" onclick="savePrices()">💾 Сохранить цены</button>
+
+<label>Количество канистр по 20 л</label>
+
+<input id="cans" type="number" min="1" step="1" inputmode="numeric" placeholder="Количество">
+
+<label>Доставка</label>
+
+<select id="delivery">
+<option value="200">С доставкой — 200 грн</option>
+<option value="0">Без доставки</option>
+</select>
+
+<button class="action" onclick="calculate()">Рассчитать прибыль</button>
+
+<div id="result" class="result hidden">
+
+<div class="row"><span>Вид топлива</span><strong id="resultType"></strong></div>
+
+<div class="row"><span>Продано</span><strong id="sold"></strong></div>
+
+<div class="row"><span>Получено фактически</span><strong id="actual"></strong></div>
+
+<div class="row"><span>Цена АЗС</span><strong id="resultStation"></strong></div>
+
+<div class="row"><span>Скидка АЗС</span><strong id="resultDiscount"></strong></div>
+
+<div class="row"><span>Цена продажи</span><strong id="resultSell"></strong></div>
+
+<div class="row"><span>Закупка за литр</span><strong id="buyPrice"></strong></div>
+
+<div class="row"><span>Выручка</span><strong id="income"></strong></div>
+
+<div class="row"><span>Стоимость закупки</span><strong id="purchase"></strong></div>
+
+<div class="row"><span>Доставка</span><strong id="deliveryCost"></strong></div>
+
+<hr>
+
+<div class="row">
+<span>Прибыль</span>
+<strong class="profit" id="profit"></strong>
+</div>
+
+<button class="action" onclick="saveSale()">Сохранить продажу</button>
+
+</div>
+</div>
+
+<div class="card">
+<h3>История продаж</h3>
+<div id="history">Продаж пока нет</div>
+</div>
+
+</section>
+
+<!-- ДОЛГИ -->
+
+<section id="debts" class="hidden">
+
+<button class="back" onclick="openPage('home')">← Главная</button>
+
+<h2>💜 Долги клиентов</h2>
+
+<div class="card">
+
+<h3>Добавить долг</h3>
+
+<label>Клиент</label>
+<select id="debtClient"></select>
+
+<label>Сумма долга, грн</label>
+
+<input id="debtAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Сумма">
+
+<label>Комментарий</label>
+
+<input id="debtComment" type="text" placeholder="Например: дизель">
+
+<button class="action" onclick="addDebt()">＋ Добавить долг</button>
+
+</div>
+
+<div class="card">
+
+<h3>Список долгов</h3>
+
+<div id="debtList">Долгов пока нет</div>
+
+</div>
+</section>
+
+<!-- ЗАПЧАСТИ -->
+
+<section id="parts" class="hidden">
+
+<button class="back" onclick="openPage('home')">← Главная</button>
+
+<h2>⚙️ Запчасти</h2>
+
+<div class="card">
+Раздел запчастей добавим следующим этапом.
+</div>
+
+</section>
+
+<!-- ЗАМЕТКИ -->
+
+<section id="notes" class="hidden">
+
+<button class="back" onclick="openPage('home')">← Главная</button>
+
+<h2>📝 Заметки</h2>
+
+<div class="card">
+Раздел заметок добавим следующим этапом.
+</div>
+
+</section>
+
+<div class="small">МОЙ БИЗНЕС · Учет продаж</div>
+
+</div>
+
+<script>
+
+const KEYS={
+ clients:"businessClients",
+ sales:"fuelSalesByType",
+ debts:"fuelDebts",
+ dieselStation:"dieselStationPrice",
+ dieselSell:"dieselSellPrice",
+ petrolStation:"petrolStationPrice",
+ petrolSell:"petrolSellPrice",
+ clientPrices:"businessClientPricesV2",
+ lastClients:"businessLastClientsV2",
+ dieselDiscount:"dieselDiscountPrice",
+ petrolDiscount:"petrolDiscountPrice"
+};
+
+const COEFFICIENT=0.92;
+
+let selectedFuel="diesel";
+let selectedPeriod="today";
+let currentSale=null;
+
+function el(id){
+ return document.getElementById(id);
+}
+
+function read(key,fallback){
+ try{
+  const value=localStorage.getItem(key);
+  return value===null?fallback:JSON.parse(value);
+ }catch(e){
+  return fallback;
+ }
+}
+
+function write(key,value){
+ localStorage.setItem(key,JSON.stringify(value));
+}
+
+function number(value){
+ const n=Number(value);
+ return Number.isFinite(n)?n:0;
+}
+
+function money(value){
+ return number(value).toFixed(2)+" грн";
+}
+
+function getClients(){
+ return read(KEYS.clients,[]);
+}
+
+function getDebts(){
+ return read(KEYS.debts,[]);
+}
+
+function getSalesData(){
+
+ let data=read(KEYS.sales,null);
+
+ if(!data){
+
+  const oldSales=read("fuelSales",[]);
+
+  data={
+   diesel:oldSales.map(s=>({...s,fuelType:"diesel"})),
+   petrol:[]
+  };
+
+  write(KEYS.sales,data);
+
+ }
+
+ if(!Array.isArray(data.diesel))data.diesel=[];
+ if(!Array.isArray(data.petrol))data.petrol=[];
+
+ return data;
+}
+
+function allSales(){
+
+ const data=getSalesData();
+
+ return [
+  ...data.diesel.map(s=>({...s,fuelType:"diesel"})),
+  ...data.petrol.map(s=>({...s,fuelType:"petrol"}))
+ ];
+}
+
+function typeName(type){
+ return type==="petrol"?"Бензин":"Дизель";
+}
+
+// НАВИГАЦИЯ
+
+function openPage(page){
+
+ ["home","fuel","parts","notes","debts","stats"].forEach(id=>{
+  el(id).classList.add("hidden");
+ });
+
+ el(page).classList.remove("hidden");
+
+ if(page==="fuel"){
+  renderClients();
+  restoreLastClient();
+  loadPrices();
+  renderHistory();
+ }
+
+ if(page==="debts"){
+  renderClients();
+  renderDebts();
+ }
+
+ if(page==="stats"){
+  selectPeriod("today");
+ }
+
+ if(page==="home"){
+  updateDashboard();
+ }
+
+ window.scrollTo(0,0);
+}
+
+function clearCalculation(){
+ currentSale=null;
+ el("result").classList.add("hidden");
+}
+
+function selectFuel(type){
+
+ selectedFuel=type;
+
+ el("dieselBtn").classList.toggle("active",type==="diesel");
+ el("petrolBtn").classList.toggle("active",type==="petrol");
+
+ clearCalculation();
+
+ el("cans").value="";
+
+ restoreLastClient();
+ loadPrices();
+ renderHistory();
+}
+
+// ЦЕНЫ И СКИДКИ
+
+function priceKeys(){
+
+ return selectedFuel==="petrol"
+
+ ?{
+  station:KEYS.petrolStation,
+  sell:KEYS.petrolSell,
+  discount:KEYS.petrolDiscount
+ }
+
+ :{
+  station:KEYS.dieselStation,
+  sell:KEYS.dieselSell,
+  discount:KEYS.dieselDiscount
+ };
+}
+
+function clientPriceKey(client,type){
+ return JSON.stringify([type,client]);
+}
+
+function getClientPrice(client,type){
+
+ const prices=read(KEYS.clientPrices,{});
+
+ const key=clientPriceKey(client,type);
+
+ if(Object.prototype.hasOwnProperty.call(prices,key)){
+  return prices[key];
+ }
+
+ const history=getSalesData()[type]
+ .filter(s=>
+  (s.client||"")===client &&
+  Number(s.sellPrice)>0
+ )
+ .sort((a,b)=>new Date(b.date)-new Date(a.date));
+
+ if(history.length){
+  return history[0].sellPrice;
+ }
+
+ if(!client){
+
+  const oldKey=type==="petrol"
+   ?KEYS.petrolSell
+   :KEYS.dieselSell;
+
+  return localStorage.getItem(oldKey)||"";
+
+ }
+
+ return "";
+}
+
+function setClientPrice(client,type,price){
+
+ const prices=read(KEYS.clientPrices,{});
+
+ prices[clientPriceKey(client,type)]=Number(price);
+
+ write(KEYS.clientPrices,prices);
+}
+
+function loadPrices(){
+
+ const keys=priceKeys();
+
+ el("station").value=
+  localStorage.getItem(keys.station)||"";
+
+ el("discount").value=
+  localStorage.getItem(keys.discount)??"4";
+
+ el("salePrice").value=
+  getClientPrice(el("clientSelect").value,selectedFuel);
+
+ updatePriceHint();
+ updateBuyPrice();
+ clearCalculation();
+}
+
+function updateBuyPrice(){
+
+ const station=Number(el("station").value);
+ const discount=Number(el("discount").value);
+
+ const valid=
+  el("station").value!=="" &&
+  el("discount").value!=="" &&
+  Number.isFinite(station) &&
+  Number.isFinite(discount) &&
+  discount>=0 &&
+  station>discount;
+
+ el("afterDiscount").textContent=
+  valid?money(station-discount)+" /л":"—";
+
+ el("liveBuyPrice").textContent=
+  valid?money((station-discount)*COEFFICIENT):"—";
+}
+
+function updatePriceHint(){
+
+ const client=el("clientSelect").value;
+
+ el("priceHint").textContent=client
+ ?typeName(selectedFuel)+" · Цена клиента: "+client
+ :"Цена для продажи без клиента";
+}
+
+function rememberStation(){
+
+ const station=Number(el("station").value);
+
+ if(Number.isFinite(station)&&station>0){
+
+  localStorage.setItem(
+   priceKeys().station,
+   String(station)
+  );
+
+ }
+
+ updateBuyPrice();
+ clearCalculation();
+}
+
+function rememberDiscount(){
+
+ const discount=Number(el("discount").value);
+
+ if(
+  el("discount").value!=="" &&
+  Number.isFinite(discount) &&
+  discount>=0
+ ){
+
+  localStorage.setItem(
+   priceKeys().discount,
+   String(discount)
+  );
+
+ }
+
+ updateBuyPrice();
+ clearCalculation();
+}
+
+function rememberSalePrice(){
+
+ const price=Number(el("salePrice").value);
+ const client=el("clientSelect").value;
+
+ if(Number.isFinite(price)&&price>0){
+  setClientPrice(client,selectedFuel,price);
+ }
+
+ clearCalculation();
+}
+
+function validatePrices(){
+
+ const station=Number(el("station").value);
+ const discount=Number(el("discount").value);
+ const sell=Number(el("salePrice").value);
+
+ if(!Number.isFinite(station)||station<=0){
+  alert("Введите цену АЗС");
+  return false;
+ }
+
+ if(
+  el("discount").value==="" ||
+  !Number.isFinite(discount) ||
+  discount<0 ||
+  discount>=station
+ ){
+  alert("Проверьте размер скидки");
+  return false;
+ }
+
+ if(!Number.isFinite(sell)||sell<=0){
+  alert("Введите цену продажи");
+  return false;
+ }
+
+ return true;
+}
+
+function savePrices(){
+
+ if(!validatePrices())return;
+
+ rememberStation();
+ rememberDiscount();
+ rememberSalePrice();
+
+ alert("Цены и скидка сохранены");
+}
+
+// КЛИЕНТЫ
+
+function rememberLastClient(){
+
+ const last=read(KEYS.lastClients,{});
+
+ last[selectedFuel]=el("clientSelect").value;
+
+ write(KEYS.lastClients,last);
+}
+
+function restoreLastClient(){
+
+ const last=read(KEYS.lastClients,{});
+
+ const client=last[selectedFuel];
+
+ el("clientSelect").value=
+  getClients().includes(client)?client:"";
+}
+
+function clientChanged(){
+
+ rememberLastClient();
+
+ el("salePrice").value=getClientPrice(
+  el("clientSelect").value,
+  selectedFuel
+ );
+
+ updatePriceHint();
+ clearCalculation();
+}
+
+function showNewClient(){
+ el("newClientBox").classList.toggle("hidden");
+}
+
+function addClient(){
+
+ const name=el("newClientName").value.trim();
+
+ if(!name){
+  alert("Введите имя клиента");
+  return;
+ }
+
+ const list=getClients();
+
+ if(list.some(x=>x.toLowerCase()===name.toLowerCase())){
+  alert("Такой клиент уже есть");
+  return;
+ }
+
+ list.push(name);
+
+ write(KEYS.clients,list);
+
+ el("newClientName").value="";
+ el("newClientBox").classList.add("hidden");
+
+ renderClients();
+
+ el("clientSelect").value=name;
+ el("debtClient").value=name;
+
+ clientChanged();
+}
+
+function renderClients(){
+
+ const list=getClients();
+
+ ["clientSelect","debtClient"].forEach(id=>{
+
+  const select=el(id);
+  const old=select.value;
+
+  select.innerHTML="";
+
+  const empty=document.createElement("option");
+
+  empty.value="";
+  empty.textContent="Выбрать клиента";
+
+  select.appendChild(empty);
+
+  list.forEach(name=>{
+
+   const option=document.createElement("option");
+
+   option.value=name;
+   option.textContent=name;
+
+   select.appendChild(option);
+
+  });
+
+  if(list.includes(old)){
+   select.value=old;
+  }
+ });
+}
+
+// РАСЧЕТ ПРОДАЖИ
+
+function calculate(){
+
+ clearCalculation();
+
+ if(!validatePrices())return false;
+
+ const station=Number(el("station").value);
+ const discount=Number(el("discount").value);
+ const sellPrice=Number(el("salePrice").value);
+ const cans=Number(el("cans").value);
+ const delivery=Number(el("delivery").value);
+
+ if(!Number.isInteger(cans)||cans<1){
+  alert("Введите количество канистр");
+  return false;
+ }
+
+ const sold=cans*20;
+ const actual=cans*19;
+ const buyPrice=(station-discount)*COEFFICIENT;
+ const income=sold*sellPrice;
+ const purchase=actual*buyPrice;
+ const profit=income-purchase+delivery;
+
+ currentSale={
+
+  id:Date.now()+"-"+Math.random().toString(36).slice(2),
+
+  fuelType:selectedFuel,
+  client:el("clientSelect").value,
+
+  station,
+  discount,
+  coefficient:COEFFICIENT,
+  sellPrice,
+  cans,
+  sold,
+  actual,
+  buyPrice,
+  income,
+  purchase,
+  delivery,
+  profit,
+
+  date:new Date().toISOString()
+
+ };
+
+ el("resultType").textContent=typeName(selectedFuel);
+ el("sold").textContent=sold+" л";
+ el("actual").textContent=actual+" л";
+ el("resultStation").textContent=money(station)+"/л";
+ el("resultDiscount").textContent=money(discount)+"/л";
+ el("resultSell").textContent=money(sellPrice)+"/л";
+ el("buyPrice").textContent=money(buyPrice)+"/л";
+ el("income").textContent=money(income);
+ el("purchase").textContent=money(purchase);
+ el("deliveryCost").textContent="+"+money(delivery);
+ el("profit").textContent=money(profit);
+
+ el("result").classList.remove("hidden");
+
+ return true;
+}
+
+function saveSale(){
+
+ if(!calculate())return;
+
+ const sale={...currentSale};
+ const keys=priceKeys();
+
+ localStorage.setItem(keys.station,String(sale.station));
+ localStorage.setItem(keys.discount,String(sale.discount));
+
+ setClientPrice(
+  sale.client,
+  sale.fuelType,
+  sale.sellPrice
+ );
+
+ rememberLastClient();
+
+ const data=getSalesData();
+
+ data[sale.fuelType].push(sale);
+
+ write(KEYS.sales,data);
+
+ clearCalculation();
+
+ renderHistory();
+ updateDashboard();
+
+ el("cans").value="";
+
+ alert("Продажа сохранена");
+}
+
+// ИСТОРИЯ И УДАЛЕНИЕ ПРОДАЖ
+
+function makeRow(label,value,highlight=false){
+
+ const row=document.createElement("div");
+
+ row.className="row";
+
+ const name=document.createElement("span");
+ name.textContent=label;
+
+ const amount=document.createElement("strong");
+ amount.textContent=value;
+
+ if(highlight){
+  amount.classList.add("profit");
+  amount.style.fontSize="15px";
+ }
+
+ row.append(name,amount);
+
+ return row;
+}
+
+function deleteSale(type,index){
+
+ const data=getSalesData();
+ const sale=data[type][index];
+
+ if(!sale)return;
+
+ const message=
+  "Удалить продажу?\n\n"+
+  (sale.client||"Без клиента")+"\n"+
+  typeName(type)+" · "+sale.sold+" л\n"+
+  "Прибыль: "+money(sale.profit)+"\n\n"+
+  "Это действие нельзя отменить.";
+
+ if(!confirm(message))return;
+
+ const client=sale.client||"";
+ const savedPrice=getClientPrice(client,type);
+
+ if(Number(savedPrice)>0){
+  setClientPrice(client,type,savedPrice);
+ }
+
+ data[type].splice(index,1);
+
+ write(KEYS.sales,data);
+
+ renderHistory();
+ updateDashboard();
+
+ if(!el("stats").classList.contains("hidden")){
+  renderStats();
+ }
+}
+
+function renderHistory(){
+
+ const box=el("history");
+ const type=selectedFuel;
+ const list=getSalesData()[type];
+
+ box.innerHTML="";
+
+ if(!list.length){
+  box.textContent="Продаж пока нет";
+  return;
+ }
+
+ for(let index=list.length-1;index>=0;index--){
+
+  const sale=list[index];
+
+  const item=document.createElement("div");
+  item.className="item";
+
+  item.appendChild(
+   makeRow(
+    sale.client||"Без клиента",
+    number(sale.sold)+" л"
+   )
+  );
+
+  item.appendChild(
+   makeRow(
+    new Date(sale.date).toLocaleDateString("ru-RU")+
+    " · "+number(sale.sellPrice).toFixed(2)+" грн/л",
+    money(sale.profit),
+    true
+   )
+  );
+
+  if(sale.discount!==undefined){
+   item.appendChild(
+    makeRow("Скидка АЗС",money(sale.discount)+"/л")
+   );
+  }
+
+  const btn=document.createElement("button");
+
+  btn.className="delete-btn";
+  btn.textContent="🗑 Удалить продажу";
+  btn.onclick=()=>deleteSale(type,index);
+
+  item.appendChild(btn);
+  box.appendChild(item);
+
+ }
+}
+
+// ДОЛГИ
+
+function addDebt(){
+
+ const client=el("debtClient").value;
+ const amount=Number(el("debtAmount").value);
+ const comment=el("debtComment").value.trim();
+
+ if(!client){
+  alert("Выберите клиента");
+  return;
+ }
+
+ if(!Number.isFinite(amount)||amount<=0){
+  alert("Введите сумму долга");
+  return;
+ }
+
+ const list=getDebts();
+
+ list.push({
+
+  id:Date.now(),
+  client,
+  amount,
+  comment,
+  date:new Date().toISOString(),
+  paid:false
+
+ });
+
+ write(KEYS.debts,list);
+
+ el("debtAmount").value="";
+ el("debtComment").value="";
+
+ renderDebts();
+ updateDashboard();
+
+ alert("Долг добавлен");
+}
+
+function markPaid(id){
+
+ const list=getDebts();
+ const debt=list.find(x=>x.id===id);
+
+ if(!debt||debt.paid)return;
+
+ debt.paid=true;
+ debt.paidDate=new Date().toISOString();
+
+ write(KEYS.debts,list);
+
+ renderDebts();
+ updateDashboard();
+}
+
+function renderDebts(){
+
+ const box=el("debtList");
+ const list=getDebts();
+
+ box.innerHTML="";
+
+ if(!list.length){
+  box.textContent="Долгов пока нет";
+  return;
+ }
+
+ list.slice().reverse().forEach(debt=>{
+
+  const item=document.createElement("div");
+  item.className="item";
+
+  item.appendChild(
+   makeRow(debt.client,money(debt.amount))
+  );
+
+  const note=document.createElement("div");
+
+  note.style.cssText="font-size:12px;color:#9d8bad;margin-top:8px";
+
+  note.textContent=
+   (debt.comment||"Без комментария")+
+   " · "+
+   new Date(debt.date).toLocaleDateString("ru-RU");
+
+  item.appendChild(note);
+
+  if(debt.paid){
+
+   const paid=document.createElement("div");
+
+   paid.style.cssText="color:#c084fc;font-size:12px;margin-top:8px";
+
+   paid.textContent="✓ Оплачен";
+
+   if(debt.paidDate){
+
+    paid.textContent+=" · "+
+     new Date(debt.paidDate).toLocaleDateString("ru-RU");
+
+   }
+
+   item.appendChild(paid);
+
+  }else{
+
+   const btn=document.createElement("button");
+
+   btn.className="action secondary";
+   btn.textContent="Отметить оплаченным";
+   btn.onclick=()=>markPaid(debt.id);
+
+   item.appendChild(btn);
+
+  }
+
+  box.appendChild(item);
+
+ });
+}
+
+// СТАТИСТИКА
+
+function dateKey(value){
+
+ if(!value)return "";
+
+ const d=new Date(value);
+
+ if(Number.isNaN(d.getTime()))return "";
+
+ return d.getFullYear()+"-"+
+  String(d.getMonth()+1).padStart(2,"0")+"-"+
+  String(d.getDate()).padStart(2,"0");
+}
+
+function formatDate(value){
+ return value?value.split("-").reverse().join("."):"";
+}
+
+function selectPeriod(period){
+
+ selectedPeriod=period;
+
+ const buttons={
+
+  today:"periodToday",
+  yesterday:"periodYesterday",
+  week:"periodWeek",
+  month:"periodMonth",
+  day:"periodDay",
+  custom:"periodCustom"
+
+ };
+
+ Object.keys(buttons).forEach(key=>{
+  el(buttons[key]).classList.toggle("active",key===period);
+ });
+
+ el("singleDateBox").classList.toggle("hidden",period!=="day");
+ el("customDates").classList.toggle("hidden",period!=="custom");
+
+ const today=dateKey(new Date());
+
+ if(!el("statsDay").value)el("statsDay").value=today;
+ if(!el("statsFrom").value)el("statsFrom").value=today;
+ if(!el("statsTo").value)el("statsTo").value=today;
+
+ renderStats();
+}
+
+function getPeriod(){
+
+ const now=new Date();
+
+ let start=dateKey(now);
+ let end=dateKey(now);
+
+ if(selectedPeriod==="yesterday"){
+
+  const yesterday=new Date(now);
+
+  yesterday.setDate(yesterday.getDate()-1);
+
+  start=end=dateKey(yesterday);
+
+ }
+
+ if(selectedPeriod==="week"){
+
+  const monday=new Date(now);
+
+  monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
+
+  start=dateKey(monday);
+
+ }
+
+ if(selectedPeriod==="month"){
+
+  start=dateKey(new Date(now.getFullYear(),now.getMonth(),1));
+
+ }
+
+ if(selectedPeriod==="day"){
+
+  start=end=el("statsDay").value;
+
+ }
+
+ if(selectedPeriod==="custom"){
+
+  start=el("statsFrom").value;
+  end=el("statsTo").value;
+
+ }
+
+ return {start,end};
+}
+
+function inPeriod(date,start,end){
+
+ const key=dateKey(date);
+
+ return Boolean(key&&key>=start&&key<=end);
+}
+
+function sum(list,key){
+
+ return list.reduce(
+  (total,item)=>total+number(item[key]),
+  0
+ );
+}
+
+function turnover(list){
+ return sum(list,"income")+sum(list,"delivery");
+}
+
+function fillRows(id,rows){
+
+ const box=el(id);
+
+ box.innerHTML="";
+
+ rows.forEach(([label,value,highlight])=>{
+  box.appendChild(makeRow(label,value,highlight));
+ });
+}
+
+function renderStats(){
+
+ const {start,end}=getPeriod();
+
+ const valid=Boolean(start&&end&&start<=end);
+
+ el("statsPeriodLabel").textContent=valid
+ ?(start===end
+  ?formatDate(start)
+  :formatDate(start)+" — "+formatDate(end))
+ :"Выберите корректный период";
+
+ const sales=valid
+ ?allSales().filter(s=>inPeriod(s.date,start,end))
+ :[];
+
+ const diesel=sales.filter(s=>s.fuelType==="diesel");
+ const petrol=sales.filter(s=>s.fuelType==="petrol");
+
+ el("statsProfit").textContent=valid
+ ?money(sum(sales,"profit"))
+ :"—";
+
+ fillRows("statsDetails",[
+
+  ["Количество продаж",sales.length],
+  ["Общий оборот",money(turnover(sales))],
+  ["Стоимость закупки",money(sum(sales,"purchase"))],
+  ["Доход от доставки",money(sum(sales,"delivery"))],
+  ["Всего продано",sum(sales,"sold")+" л"],
+  ["Фактически выдано",sum(sales,"actual")+" л"]
+
+ ]);
+
+ fillRows("dieselStats",[
+
+  ["Количество продаж",diesel.length],
+  ["Продано",sum(diesel,"sold")+" л"],
+  ["Оборот",money(turnover(diesel))],
+  ["Прибыль",money(sum(diesel,"profit")),true]
+
+ ]);
+
+ fillRows("petrolStats",[
+
+  ["Количество продаж",petrol.length],
+  ["Продано",sum(petrol,"sold")+" л"],
+  ["Оборот",money(turnover(petrol))],
+  ["Прибыль",money(sum(petrol,"profit")),true]
+
+ ]);
+
+ renderClientStats(sales);
+
+ const paidDebts=valid
+ ?getDebts().filter(d=>
+  d.paid&&d.paidDate&&inPeriod(d.paidDate,start,end)
+ )
+ :[];
+
+ el("statsPaidDebts").textContent=
+  money(sum(paidDebts,"amount"));
+
+ const debtBox=el("statsPaidDebtList");
+
+ debtBox.innerHTML="";
+
+ paidDebts.forEach(debt=>{
+
+  const item=document.createElement("div");
+
+  item.className="item";
+
+  item.appendChild(
+   makeRow(debt.client,money(debt.amount))
+  );
+
+  item.appendChild(
+   makeRow(
+    debt.comment||"Возврат долга",
+    formatDate(dateKey(debt.paidDate))
+   )
+  );
+
+  debtBox.appendChild(item);
+
+ });
+}
+
+function renderClientStats(sales){
+
+ const box=el("statsClients");
+
+ box.innerHTML="";
+
+ if(!sales.length){
+  box.textContent="Продаж за период нет";
+  return;
+ }
+
+ const clients=new Map();
+
+ sales.forEach(sale=>{
+
+  const name=sale.client||"Без клиента";
+
+  if(!clients.has(name)){
+   clients.set(name,[]);
+  }
+
+  clients.get(name).push(sale);
+
+ });
+
+ const sorted=[...clients.entries()].sort(
+  (a,b)=>sum(b[1],"profit")-sum(a[1],"profit")
+ );
+
+ sorted.forEach(([name,list])=>{
+
+  const item=document.createElement("div");
+
+  item.className="item";
+
+  item.appendChild(
+   makeRow(name,money(sum(list,"profit")),true)
+  );
+
+  const diesel=list.filter(s=>s.fuelType==="diesel");
+  const petrol=list.filter(s=>s.fuelType==="petrol");
+
+  item.appendChild(
+   makeRow("Количество продаж",list.length)
+  );
+
+  item.appendChild(
+   makeRow("Дизель",sum(diesel,"sold")+" л")
+  );
+
+  item.appendChild(
+   makeRow("Бензин",sum(petrol,"sold")+" л")
+  );
+
+  item.appendChild(
+   makeRow("Оборот",money(turnover(list)))
+  );
+
+  box.appendChild(item);
+
+ });
+}
+
+// ГЛАВНЫЙ ЭКРАН
+
+function updateDashboard(){
+
+ const today=dateKey(new Date());
+
+ const todaySales=allSales().filter(
+  s=>dateKey(s.date)===today
+ );
+
+ el("todayCount").textContent=todaySales.length;
+
+ el("todayProfit").textContent=
+  money(sum(todaySales,"profit"));
+
+ const unpaid=getDebts().filter(d=>!d.paid);
+
+ el("totalDebt").textContent=
+  money(sum(unpaid,"amount"));
+}
+
+// ОБНОВЛЕНИЕ РАСЧЕТА
+
+["station","discount","salePrice","cans","delivery"].forEach(id=>{
+
+ el(id).addEventListener("input",()=>{
+
+  clearCalculation();
+
+  if(id==="station"||id==="discount"){
+   updateBuyPrice();
+  }
+
+ });
+});
+
+document.addEventListener("visibilitychange",()=>{
+
+ if(!document.hidden){
+
+  updateDashboard();
+
+  if(!el("stats").classList.contains("hidden")){
+   renderStats();
+  }
+
+ }
+});
+
+// ЗАПУСК
+
+renderClients();
+restoreLastClient();
+loadPrices();
+renderHistory();
+renderDebts();
+updateDashboard();
+
+</script>
+
+<!-- FIREBASE И СИНХРОНИЗАЦИЯ -->
+
 <script type="module">
 
 const OWNER_UID="bav6YTOs2TdSixaj0Z7qwxbzVul1";
@@ -13,11 +1573,14 @@ const loginForm=document.getElementById("loginForm");
 let stopSync=null;
 
 function setStatus(text,color){
+
  status.textContent="● "+text;
  status.style.color=color;
+
 }
 
 function refreshApp(){
+
  renderClients();
  restoreLastClient();
  loadPrices();
@@ -28,6 +1591,7 @@ function refreshApp(){
  if(!el("stats").classList.contains("hidden")){
   renderStats();
  }
+
 }
 
 try{
@@ -48,6 +1612,7 @@ try{
   event.preventDefault();
 
   const email=document.getElementById("loginEmail").value.trim();
+
   const password=document.getElementById("loginPassword").value;
 
   loginButton.disabled=true;
@@ -77,8 +1642,10 @@ try{
  onAuthStateChanged(auth,async user=>{
 
   if(stopSync){
+
    stopSync();
    stopSync=null;
+
   }
 
   businessApp.hidden=true;
@@ -188,4 +1755,3 @@ try{
 
 </body>
 </html>
-
