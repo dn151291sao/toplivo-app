@@ -82,6 +82,8 @@ function applyData(data){
 
 function equal(a,b){
 
+ if(!a || !b)return false;
+
  return DATA_KEYS.every(
   key => a[key] === b[key]
  );
@@ -114,6 +116,29 @@ function hasBusinessData(data){
  }catch(error){
 
   return true;
+
+ }
+
+}
+
+function debtTotal(data){
+
+ try{
+
+  const debts = JSON.parse(
+   data.fuelDebts || "[]"
+  );
+
+  return debts
+   .filter(d => !d.paid)
+   .reduce(
+    (total,d) => total + (Number(d.amount)||0),
+    0
+   );
+
+ }catch(error){
+
+  return 0;
 
  }
 
@@ -180,7 +205,7 @@ export async function startSync({
     if(!hasBusinessData(initialData)){
 
      throw new Error(
-      "Первый перенос необходимо выполнить из приложения с историей"
+      "Первый перенос необходимо выполнить из основного приложения"
      );
 
     }
@@ -200,59 +225,184 @@ export async function startSync({
    }
   );
 
- }catch(error){
+  if(!equal(collectData(),initialData)){
+
+   throw new Error(
+    "Локальные данные изменились во время подключения"
+   );
+
+  }
+
+  if(
+   hasBusinessData(initialData) &&
+   !equal(initialData,baseline)
+  ){
+
+   const localDebt = debtTotal(initialData);
+
+   const cloudDebt = debtTotal(baseline);
+
+   const uploadLocal = confirm(
+
+    "Обнаружены разные версии данных.\n\n"+
+
+    "Долги на телефоне: "+
+    localDebt.toFixed(2)+" грн\n"+
+
+    "Долги в облаке: "+
+    cloudDebt.toFixed(2)+" грн\n\n"+
+
+    "Использовать данные телефона как основные?\n\n"+
+
+    "OK — загрузить данные телефона в облако.\n"+
+
+    "Отмена — выбрать другой вариант."
+
+   );
+
+   if(uploadLocal){
+
+    const previousCloud = baseline;
+
+    const backupId =
+     "backup-"+Date.now()+"-"+
+     Math.random().toString(36).slice(2);
+
+    localStorage.setItem(
+     "businessCloudBackupV2",
+     JSON.stringify(previousCloud)
+    );
+
+    localStorage.setItem(
+     "businessLocalBackupV2",
+     JSON.stringify(initialData)
+    );
+
+    await runTransaction(
+     db,
+     async transaction => {
+
+      const snapshot =
+       await transaction.get(reference);
+
+      if(
+       !snapshot.exists() ||
+       !equal(
+        snapshot.data().data,
+        previousCloud
+       ) ||
+       !equal(
+        collectData(),
+        initialData
+       ) ||
+       auth.currentUser?.uid !== OWNER_UID
+      ){
+
+       throw new Error(
+        "Данные изменились. Повторите подключение."
+       );
+
+      }
+
+      const backupRef = doc(
+       db,
+       "users",
+       user.uid,
+       "business",
+       backupId
+      );
+
+      transaction.set(backupRef,{
+
+       data: previousCloud,
+
+       source: "cloud-before-transfer",
+
+       updatedAt: serverTimestamp()
+
+      });
+
+      transaction.set(reference,{
+
+       data: initialData,
+
+       version: 1,
+
+       updatedAt: serverTimestamp()
+
+      });
+
+     }
+    );
+
+    baseline = initialData;
+
+   }else{
+
+    const downloadCloud = confirm(
+
+     "Загрузить данные из облака?\n\n"+
+
+     "Долги в облаке: "+
+     cloudDebt.toFixed(2)+" грн\n\n"+
+
+     "Локальная версия будет сохранена в резервной копии.\n\n"+
+
+     "OK — загрузить облачную версию.\n"+
+
+     "Отмена — оставить всё без изменений."
+
+    );
+
+    if(!downloadCloud){
+
+     throw new Error(
+      "Пользователь отменил перенос"
+     );
+
+    }
+
+    localStorage.setItem(
+     "businessLocalBackupV2",
+     JSON.stringify(initialData)
+    );
+
+   }
+
+  }
+
+  if(
+   auth.currentUser?.uid !== OWNER_UID ||
+   !equal(collectData(),initialData)
+  ){
+
+   throw new Error(
+    "Данные изменились во время переноса"
+   );
+
+  }
+
+  applyData(baseline);
+
+  onUpdate();
 
   onStatus(
-   "Синхронизация не запущена",
-   "#f87171"
+   "Данные синхронизированы",
+   "#4ade80"
+  );
+
+ }catch(error){
+
+  console.error(error);
+
+  onStatus(
+   "Только локальные данные",
+   "#facc15"
   );
 
   throw error;
 
  }
-
- if(!equal(collectData(),initialData)){
-
-  throw new Error(
-   "Локальные данные изменились во время подключения"
-  );
-
- }
-
- if(
-  hasBusinessData(initialData) &&
-  !equal(initialData,baseline)
- ){
-
-  const approved = confirm(
-   "В облаке уже есть данные.\n\n"+
-   "Загрузить облачную версию на это устройство?\n\n"+
-   "Резервная копия локальных данных сохранена."
-  );
-
-  if(!approved){
-
-   onStatus(
-    "Перенос отменён",
-    "#facc15"
-   );
-
-   throw new Error(
-    "Пользователь отменил перенос"
-   );
-
-  }
-
- }
-
- applyData(baseline);
-
- onUpdate();
-
- onStatus(
-  "Данные синхронизированы",
-  "#4ade80"
- );
 
  async function flush(){
 
@@ -313,11 +463,17 @@ export async function startSync({
 
    baseline = local;
 
+   const saved = equal(
+    collectData(),
+    baseline
+   );
+
    onStatus(
-    equal(collectData(),baseline)
+    saved
      ? "Данные синхронизированы"
      : "Ожидание сохранения",
-    equal(collectData(),baseline)
+
+    saved
      ? "#4ade80"
      : "#facc15"
    );
@@ -341,8 +497,8 @@ export async function startSync({
     );
 
     alert(
-     "Данные изменены на другом устройстве.\n"+
-     "Локальные изменения сохранены.\n"+
+     "Данные изменены на другом устройстве.\n\n"+
+     "Локальные изменения сохранены.\n\n"+
      "Автоматическая запись остановлена."
     );
 
@@ -375,6 +531,7 @@ export async function startSync({
     stopped ||
     busy ||
     conflict ||
+    auth.currentUser?.uid !== OWNER_UID ||
     snapshot.metadata.fromCache ||
     snapshot.metadata.hasPendingWrites
    ){
@@ -422,16 +579,36 @@ export async function startSync({
 
    }
 
-   applyData(remote);
+   try{
 
-   baseline = remote;
+    localStorage.setItem(
+     "businessBeforeRemoteUpdate",
+     JSON.stringify(collectData())
+    );
 
-   onUpdate();
+    applyData(remote);
 
-   onStatus(
-    "Данные синхронизированы",
-    "#4ade80"
-   );
+    baseline = remote;
+
+    onUpdate();
+
+    onStatus(
+     "Данные синхронизированы",
+     "#4ade80"
+    );
+
+   }catch(error){
+
+    console.error(error);
+
+    conflict = true;
+
+    onStatus(
+     "Ошибка обновления данных",
+     "#f87171"
+    );
+
+   }
 
   },
 
@@ -465,7 +642,10 @@ export async function startSync({
 
   unsubscribe();
 
-  window.removeEventListener("online",flush);
+  window.removeEventListener(
+   "online",
+   flush
+  );
 
   document.removeEventListener(
    "visibilitychange",
