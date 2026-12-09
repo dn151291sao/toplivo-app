@@ -2074,6 +2074,113 @@ generatePurchaseReport();
 
 </script>
 
+<!-- АВТОМАТИЧЕСКОЕ ОБНОВЛЕНИЕ -->
+
+<script>
+
+(function(){
+
+ const APP_VERSION = 1;
+
+ let checking = false;
+ let updating = false;
+
+ async function checkAppUpdate(){
+
+  if(checking || updating || !navigator.onLine){
+   return;
+  }
+
+  checking = true;
+
+  try{
+
+   const response = await fetch(
+    "./version.json?t=" + Date.now(),
+    {cache:"no-store"}
+   );
+
+   if(!response.ok)return;
+
+   const data = await response.json();
+
+   const latestVersion = Number(data.version);
+
+   if(
+    Number.isFinite(latestVersion) &&
+    latestVersion > APP_VERSION
+   ){
+
+    const approved = confirm(
+     "Доступна новая версия приложения.\n\n"+
+     "Сохраните текущие операции перед обновлением.\n\n"+
+     "Обновить приложение сейчас?"
+    );
+
+    if(!approved)return;
+
+    updating = true;
+
+    const url = new URL(window.location.href);
+
+    url.searchParams.set(
+     "v",
+     latestVersion
+    );
+
+    url.searchParams.set(
+     "update",
+     Date.now()
+    );
+
+    window.location.replace(url.href);
+
+   }
+
+  }catch(error){
+
+   console.log(
+    "Проверка обновления недоступна",
+    error
+   );
+
+  }finally{
+
+   checking = false;
+
+  }
+
+ }
+
+ window.addEventListener("load",()=>{
+  setTimeout(checkAppUpdate,3000);
+ });
+
+ document.addEventListener(
+  "visibilitychange",
+  ()=>{
+
+   if(!document.hidden){
+    checkAppUpdate();
+   }
+
+  }
+ );
+
+ window.addEventListener(
+  "online",
+  checkAppUpdate
+ );
+
+ setInterval(
+  checkAppUpdate,
+  60000
+ );
+
+})();
+
+</script>
+
  
 </body>
 </html>
