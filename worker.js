@@ -1,28 +1,32 @@
-// First Cloudflare deployment
+
 export default {
   async fetch(request, env) {
-    try {
-      const account = JSON.parse(
-        env.FIREBASE_SERVICE_ACCOUNT
-      );
+    const raw = env.FIREBASE_SERVICE_ACCOUNT;
 
-      if (
-        !account.project_id ||
-        !account.client_email ||
-        !account.private_key
-      ) {
-        throw new Error("Invalid configuration");
-      }
-
-      return new Response(
-        "Firebase configuration OK"
-      );
-
-    } catch (error) {
-      return new Response(
-        "Firebase configuration error",
-        { status: 500 }
-      );
+    if (!raw) {
+      return new Response("ERROR: Secret missing");
     }
+
+    let account;
+
+    try {
+      account = JSON.parse(raw);
+    } catch {
+      return new Response("ERROR: Invalid JSON");
+    }
+
+    if (!account?.project_id) {
+      return new Response("ERROR: project_id missing");
+    }
+
+    if (!account.client_email) {
+      return new Response("ERROR: client_email missing");
+    }
+
+    if (!account.private_key) {
+      return new Response("ERROR: private_key missing");
+    }
+
+    return new Response("Firebase configuration OK");
   }
 };
