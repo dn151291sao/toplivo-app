@@ -2076,14 +2076,32 @@ generatePurchaseReport();
 
 <!-- АВТОМАТИЧЕСКОЕ ОБНОВЛЕНИЕ -->
 
-<script>
 
+<!-- АВТОМАТИЧЕСКОЕ ОБНОВЛЕНИЕ -->
+
+<script>
 (function(){
 
- const APP_VERSION = 2;
+ const APP_VERSION = 3;
+
+ const VERSION_KEY = "businessConfirmedVersion";
 
  let checking = false;
  let updating = false;
+ let declined = 0;
+
+ function openVersion(version){
+
+  updating = true;
+
+  const url = new URL(window.location.href);
+
+  url.searchParams.set("v", version);
+  url.searchParams.set("update", Date.now());
+
+  window.location.replace(url.href);
+
+ }
 
  async function checkAppUpdate(){
 
@@ -2103,46 +2121,50 @@ generatePurchaseReport();
    if(!response.ok)return;
 
    const data = await response.json();
+   const latest = Number(data.version);
 
-   const latestVersion = Number(data.version);
+   if(!Number.isInteger(latest))return;
 
-   if(
-    Number.isFinite(latestVersion) &&
-    latestVersion > APP_VERSION
-   ){
+   if(latest <= APP_VERSION)return;
 
-    const approved = confirm(
-     "Доступна новая версия приложения.\n\n"+
-     "Сохраните текущие операции перед обновлением.\n\n"+
-     "Обновить приложение сейчас?"
-    );
+   const confirmed = Number(
+    localStorage.getItem(VERSION_KEY) || 0
+   );
 
-    if(!approved)return;
+   if(confirmed >= latest){
 
-    updating = true;
+    const current = new URL(window.location.href);
 
-    const url = new URL(window.location.href);
+    if(Number(current.searchParams.get("v")) < latest){
+     openVersion(latest);
+    }
 
-    url.searchParams.set(
-     "v",
-     latestVersion
-    );
-
-    url.searchParams.set(
-     "update",
-     Date.now()
-    );
-
-    window.location.replace(url.href);
-
+    return;
    }
+
+   if(declined === latest)return;
+
+   const approved = confirm(
+    "Доступна новая версия приложения.\n\n"+
+    "Сохраните текущие операции перед обновлением.\n\n"+
+    "Обновить приложение сейчас?"
+   );
+
+   if(!approved){
+    declined = latest;
+    return;
+   }
+
+   localStorage.setItem(
+    VERSION_KEY,
+    String(latest)
+   );
+
+   openVersion(latest);
 
   }catch(error){
 
-   console.log(
-    "Проверка обновления недоступна",
-    error
-   );
+   console.log("Ошибка проверки версии",error);
 
   }finally{
 
@@ -2156,30 +2178,19 @@ generatePurchaseReport();
   setTimeout(checkAppUpdate,3000);
  });
 
- document.addEventListener(
-  "visibilitychange",
-  ()=>{
-
-   if(!document.hidden){
-    checkAppUpdate();
-   }
-
+ document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden){
+   checkAppUpdate();
   }
- );
+ });
 
- window.addEventListener(
-  "online",
-  checkAppUpdate
- );
+ window.addEventListener("online",checkAppUpdate);
 
- setInterval(
-  checkAppUpdate,
-  60000
- );
+ setInterval(checkAppUpdate,60000);
 
 })();
-
 </script>
+
 
  
 </body>
