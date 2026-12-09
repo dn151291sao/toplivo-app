@@ -1753,5 +1753,327 @@ try{
 
 </script>
 
+<script>
+
+(function(){
+
+const reportCard=document.createElement("div");
+
+reportCard.className="card";
+
+reportCard.innerHTML=`
+<h3>📋 Отчёт по взаиморасчётам</h3>
+
+<div class="row">
+<span>Закупка дизеля</span>
+<strong id="reportDiesel">0 грн</strong>
+</div>
+
+<div class="row">
+<span>Закупка бензина</span>
+<strong id="reportPetrol">0 грн</strong>
+</div>
+
+<hr>
+
+<div class="row">
+<span>Итого к возврату</span>
+<strong class="profit" id="reportTotal">0 грн</strong>
+</div>
+
+<textarea id="purchaseReport"
+readonly
+style="
+width:100%;
+min-height:260px;
+background:#17121f;
+border:1px solid #443052;
+border-radius:12px;
+color:#f5f0ff;
+padding:14px;
+font-size:15px;
+line-height:1.6;
+resize:vertical;
+box-sizing:border-box;
+"></textarea>
+
+<button class="action"
+onclick="generatePurchaseReport()">
+📋 Сформировать отчёт
+</button>
+
+<button class="action secondary"
+onclick="copyPurchaseReport()">
+📑 Копировать отчёт
+</button>
+
+<div class="hint">
+Учитывается фактический объём закупки
+за выбранный период.
+</div>
+`;
+
+document.getElementById("stats")
+.appendChild(reportCard);
+
+function reportNumber(value){
+
+return Number(value).toLocaleString("ru-RU",{
+minimumFractionDigits:0,
+maximumFractionDigits:6
+});
+
+}
+
+function reportMoney(value){
+
+return Number(value).toLocaleString("ru-RU",{
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+
+}
+
+function fuelReport(sales,type,title){
+
+const list=sales.filter(
+s=>s.fuelType===type
+);
+
+const groups=new Map();
+
+let totalLiters=0;
+let totalCost=0;
+
+list.forEach(s=>{
+
+const liters=Number(s.actual);
+const station=Number(s.station);
+const discount=Number(s.discount);
+const coefficient=Number(s.coefficient??0.92);
+
+const buyPrice=Number(
+s.buyPrice??((station-discount)*coefficient)
+);
+
+const cost=Number(
+s.purchase??(liters*buyPrice)
+);
+
+if(
+s.actual==null ||
+s.station==null ||
+s.discount==null ||
+![liters,station,discount,coefficient,buyPrice,cost]
+.every(Number.isFinite)
+){
+
+throw new Error(
+"В истории есть неполные данные закупки."
+);
+
+}
+
+const key=JSON.stringify([
+station,
+discount,
+coefficient,
+buyPrice
+]);
+
+if(!groups.has(key)){
+
+groups.set(key,{
+station,
+discount,
+coefficient,
+buyPrice,
+liters:0,
+cost:0
+});
+
+}
+
+const group=groups.get(key);
+
+group.liters+=liters;
+group.cost+=cost;
+
+totalLiters+=liters;
+totalCost+=cost;
+
+});
+
+const lines=[
+title+" — "+reportNumber(totalLiters)+" л"
+];
+
+groups.forEach(g=>{
+
+lines.push(
+"("+reportNumber(g.station)+
+" − "+reportNumber(g.discount)+
+") × "+reportNumber(g.coefficient)+
+" = "+reportNumber(g.buyPrice)+" грн/л"
+);
+
+lines.push(
+reportNumber(g.liters)+
+" л × "+reportNumber(g.buyPrice)+
+" = "+reportMoney(g.cost)+" грн"
+);
+
+});
+
+lines.push(
+"Итого: "+reportMoney(totalCost)+" грн"
+);
+
+return {
+text:lines.join("\n"),
+total:totalCost,
+liters:totalLiters
+};
+
+}
+
+window.generatePurchaseReport=function(){
+
+const output=document.getElementById(
+"purchaseReport"
+);
+
+try{
+
+const {start,end}=getPeriod();
+
+if(!start||!end||start>end){
+
+throw new Error(
+"Выберите корректный период."
+);
+
+}
+
+const sales=allSales().filter(
+s=>inPeriod(s.date,start,end)
+);
+
+const diesel=fuelReport(
+sales,"diesel","ДИЗЕЛЬ"
+);
+
+const petrol=fuelReport(
+sales,"petrol","БЕНЗИН"
+);
+
+const total=diesel.total+petrol.total;
+
+const period=start===end
+?formatDate(start)
+:formatDate(start)+" — "+formatDate(end);
+
+const text=[
+"ОТЧЁТ ЗА "+period,
+"",
+diesel.text,
+"",
+petrol.text,
+"",
+"ИТОГО К ВОЗВРАТУ: "+
+reportMoney(total)+" грн"
+].join("\n");
+
+output.value=text;
+
+document.getElementById(
+"reportDiesel"
+).textContent=reportMoney(diesel.total)+" грн";
+
+document.getElementById(
+"reportPetrol"
+).textContent=reportMoney(petrol.total)+" грн";
+
+document.getElementById(
+"reportTotal"
+).textContent=reportMoney(total)+" грн";
+
+return true;
+
+}catch(error){
+
+output.value=error.message;
+
+["reportDiesel","reportPetrol","reportTotal"]
+.forEach(id=>{
+document.getElementById(id).textContent="—";
+});
+
+return false;
+
+}
+
+};
+
+window.copyPurchaseReport=async function(){
+
+if(!generatePurchaseReport()){
+
+alert("Проверьте данные отчёта");
+return;
+
+}
+
+const field=document.getElementById(
+"purchaseReport"
+);
+
+try{
+
+await navigator.clipboard.writeText(
+field.value
+);
+
+alert("Отчёт скопирован");
+
+}catch(error){
+
+field.focus();
+field.select();
+field.setSelectionRange(0,field.value.length);
+
+let copied=false;
+
+try{
+copied=document.execCommand("copy");
+}catch(e){}
+
+alert(
+copied
+?"Отчёт скопирован"
+:"Выделите текст и нажмите «Копировать»"
+);
+
+}
+
+};
+
+const originalRenderStats=window.renderStats;
+
+window.renderStats=function(){
+
+originalRenderStats();
+
+generatePurchaseReport();
+
+};
+
+generatePurchaseReport();
+
+})();
+
+</script>
+
+ 
 </body>
 </html>
