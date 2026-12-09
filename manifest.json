@@ -1,0 +1,13 @@
+
+{
+  "id": "./",
+  "name": "Мой бизнес",
+  "short_name": "Бизнес",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17131f",
+  "theme_color": "#17131f",
+  "lang": "ru"
+}
