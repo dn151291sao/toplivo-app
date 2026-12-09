@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -423,7 +424,7 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 <!-- ЗАМЕТКИ -->
 
 <section id="notes" class="hidden">
-<div class="card"><button type="button" class="action" id="pushEnable">🔔 Включить уведомления</button><p id="pushStatus" role="status">Тестовое подключение уведомлений</p><textarea id="pushToken" readonly hidden style="width:100%;height:90px" aria-label="Токен для теста"></textarea><button type="button" class="action secondary" id="pushCopy" hidden>Копировать токен для теста</button></div>
+<div class="card"><button type="button" class="action" id="pushEnable">🔔 Включить уведомления</button><p id="pushStatus" role="status">Включите уведомления на этом устройстве</p><textarea id="pushToken" readonly hidden style="width:100%;height:90px" aria-label="Токен для теста"></textarea><button type="button" class="action secondary" id="pushCopy" hidden>Копировать токен для теста</button></div>
 
 <button class="back" onclick="openPage('home')">← Главная</button>
 
@@ -2190,7 +2191,7 @@ generatePurchaseReport();
 <script>
 (function(){
 
- const APP_VERSION = 10;
+ const APP_VERSION = 11;
 
  const VERSION_KEY = "businessConfirmedVersion";
 
@@ -2311,7 +2312,7 @@ btn.addEventListener('click',async()=>{
   const permission=await Notification.requestPermission();
   if(permission!=='granted')throw new Error('Разрешение не получено. Проверьте настройки уведомлений iPhone.');
   status.textContent='Подключение Firebase…';
-  const {auth}=await import('./firebase.js');
+  const {auth,db,doc,setDoc,serverTimestamp}=await import('./firebase.js');
   if(!auth.currentUser)throw new Error('Войдите в приложение.');
   const {getApp}=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js');
   const {getMessaging,getToken,isSupported,onMessage}=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js');
@@ -2321,8 +2322,10 @@ btn.addEventListener('click',async()=>{
   const messaging=getMessaging(getApp());
   const token=await getToken(messaging,{vapidKey:'BO38zxy_Ljgprshe3VcbMqQr0ToxfUnOBjkRV8n6TJwpKt3ddKW7RKp78aJEuJCWHfWgzbxA4h_1L0ZapnKwD7w',serviceWorkerRegistration:registration});
   if(!token)throw new Error('Firebase не вернул токен.');
-  tokenBox.value=token;tokenBox.hidden=false;copy.hidden=false;
-  status.textContent='Устройство зарегистрировано. Автоматические напоминания пока не подключены.';
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join('');
+  await setDoc(doc(db,'users',auth.currentUser.uid,'pushDevices',hash),{token,updatedAt:serverTimestamp()});
+  tokenBox.hidden=true;copy.hidden=true;
+  status.textContent='Устройство зарегистрировано для автоматических напоминаний.';
   if(!listening){onMessage(messaging,p=>{status.textContent=(p.notification?.title||p.data?.title||'Мой бизнес')+': '+(p.notification?.body||p.data?.body||'Получено уведомление');});listening=true;}
  }catch(e){status.textContent='Ошибка: '+e.message;console.error(e);}finally{btn.disabled=false;}
 });
