@@ -1,32 +1,88 @@
 
 export default {
   async fetch(request, env) {
-    const raw = env.FIREBASE_SERVICE_ACCOUNT;
-
-    if (!raw) {
-      return new Response("ERROR: Secret missing");
-    }
-
-    let account;
-
     try {
-      account = JSON.parse(raw);
-    } catch {
-      return new Response("ERROR: Invalid JSON");
-    }
+      const raw = env.FIREBASE_SERVICE_ACCOUNT;
+      const account = typeof raw === "string"
+        ? JSON.parse(raw)
+        : raw;
 
-    if (!account?.project_id) {
-      return new Response("ERROR: project_id missing");
-    }
+      const encode = (value) =>
+        btoa(value)
+          .replace(/\+/g, "-")
+          .replace(/\//g, "_")
+          .replace(/=+$/, "");
 
-    if (!account.client_email) {
-      return new Response("ERROR: client_email missing");
-    }
+      const now = Math.floor(Date.now() / 1000);
 
-    if (!account.private_key) {
-      return new Response("ERROR: private_key missing");
-    }
+      const header = encode(JSON.stringify({
+        alg: "RS256",
+        typ: "JWT"
+      }));
 
-    return new Response("Firebase configuration OK");
+      const payload = encode(JSON.stringify({
+        iss: account.client_email,
+        scope: "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging",
+        aud: "https://oauth2.googleapis.com/token",
+        iat: now,
+        exp: now + 3600
+      }));
+
+      const pem = account.private_key
+        .replace(/-----BEGIN PRIVATE KEY-----/g, "")
+        .replace(/-----END PRIVATE KEY-----/g, "")
+        .replace(/\s/g, "");
+
+      const key = await crypto.subtle.importKey(
+        "pkcs8",
+        Uint8Array.from(atob(pem), c => c.charCodeAt(0)),
+        {
+          name: "RSASSA-PKCS1-v1_5",
+          hash: "SHA-256"
+        },
+        false,
+        ["sign"]
+      );
+
+      const unsigned = header + "." + payload;
+
+      const signature = await crypto.subtle.sign(
+        "RSASSA-PKCS1-v1_5",
+        key,
+        new TextEncoder().encode(unsigned)
+      );
+
+      const jwt = unsigned + "." + encode(
+        String.fromCharCode(...new Uint8Array(signature))
+      );
+
+      const response = await fetch(
+        "https://oauth2.googleapis.com/token",
+        {
+          method: "POST",
+          body: new URLSearchParams({
+            grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            assertion: jwt
+          })
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.access_token) {
+        return new Response(
+          "Firebase authorization error",
+          { status: 500 }
+        );
+      }
+
+      return new Response("Firebase authorization OK");
+
+    } catch (error) {
+      return new Response(
+        "Firebase connection error",
+        { status: 500 }
+      );
+    }
   }
 };
