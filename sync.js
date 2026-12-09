@@ -25,7 +25,8 @@ const DATA_KEYS = [
  "petrolDiscountPrice",
  "businessPartsV1",
  "businessExpensesV1",
- "businessPartClientsV1"
+ "businessPartClientsV1",
+ "businessNotesV1"
 ];
 
 const BACKUP_KEY = "businessBackupBeforeCloudV1";
@@ -47,6 +48,7 @@ function collectData(){
  }
 
  return data;
+
 }
 
 function createBackup(){
@@ -121,6 +123,10 @@ function hasBusinessData(data){
    data.businessPartClientsV1 || "[]"
   );
 
+  const notes = JSON.parse(
+   data.businessNotesV1 || "[]"
+  );
+
   return Boolean(
    clients.length ||
    debts.length ||
@@ -128,7 +134,8 @@ function hasBusinessData(data){
    sales.petrol?.length ||
    parts.length ||
    expenses.length ||
-   partClients.length
+   partClients.length ||
+   notes.length
   );
 
  }catch(error){
@@ -177,7 +184,7 @@ export async function startSync({
 
  const reference = doc(
   db,
-  user.uid ? "users" : "users",
+  "users",
   user.uid,
   "business",
   "main"
