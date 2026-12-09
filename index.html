@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -143,7 +142,7 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 
 <button class="back" onclick="openPage('home')">← Главная</button>
 
-<h2>📊 Статистика</h2>
+<h2>📊 Статистика</h2><button class="action secondary" onclick="openPage('profitCalendar')">📅 Календарь</button>
 
 <div class="stats-switch">
 
@@ -212,12 +211,7 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 
 <div class="card">
 <h3>👥 Статистика по клиентам</h3>
-<select id="clientGraphName" onchange="renderGraph()"></select>
-<select id="clientGraphPeriod" onchange="renderGraph()"><option value="all">Всё время</option><option value="today">Сегодня</option><option value="yesterday">Вчера</option><option value="week">Последние 7 дней</option><option value="month">Последние 30 дней</option><option value="current">Текущий месяц</option><option value="previous">Прошлый месяц</option><option value="custom">Свой период</option></select>
-<div id="graphDates" class="hidden"><label>От</label><input type="date" id="graphFrom" onchange="renderGraph()"><label>До</label><input type="date" id="graphTo" onchange="renderGraph()"></div>
-<select id="clientGraphFuel" onchange="renderGraph()"><option value="all">Всё топливо</option><option value="diesel">Дизель</option><option value="petrol">Бензин</option></select>
-<button class="action secondary" id="graphEye" onclick="graphHidden=!graphHidden;renderGraph()">◉ Скрыть прибыль</button>
-<select id="clientGraphMetric" onchange="renderGraph()"><option value="sold">Литры по заказу</option><option value="profit">Прибыль</option><option value="income">Оборот</option></select><div id="clientGraph"></div><div id="statsClients">Продаж пока нет</div>
+<button class="action secondary" onclick="openClientGraph()">Открыть график клиента</button><div id="statsClients">Продаж пока нет</div>
 </div>
 
 <div class="card">
@@ -240,6 +234,13 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 
 <!-- ТОПЛИВО -->
 
+<section id="clientDetail" class="hidden"><button class="back" onclick="openPage('stats',true)">← Статистика</button><h2>График клиента</h2><div class="card"><select id="clientGraphName" onchange="renderGraph()"></select>
+<select id="clientGraphPeriod" onchange="renderGraph()"><option value="all">Всё время</option><option value="today">Сегодня</option><option value="yesterday">Вчера</option><option value="week">Последние 7 дней</option><option value="month">Последние 30 дней</option><option value="current">Текущий месяц</option><option value="previous">Прошлый месяц</option><option value="custom">Свой период</option></select>
+<div id="graphDates" class="hidden"><label>От</label><input type="date" id="graphFrom" onchange="renderGraph()"><label>До</label><input type="date" id="graphTo" onchange="renderGraph()"></div>
+<select id="clientGraphFuel" onchange="renderGraph()"><option value="all">Всё топливо</option><option value="diesel">Дизель</option><option value="petrol">Бензин</option></select>
+<button class="action secondary" id="graphEye" onclick="graphHidden=!graphHidden;renderGraph()">◉ Скрыть прибыль</button>
+<select id="clientGraphMetric" onchange="renderGraph()"><option value="sold">Литры по заказу</option><option value="profit">Прибыль</option><option value="income">Оборот</option></select><div id="clientGraph"></div></div></section>
+<section id="profitCalendar" class="hidden"><button class="back" onclick="openPage('stats',true)">← Статистика</button><h2>📅 Календарь прибыли</h2><div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><button class="stats-btn" onclick="moveCalendar(-1)">‹</button><strong id="calendarMonth"></strong><button class="stats-btn" onclick="moveCalendar(1)">›</button></div><div id="calendarTotal" style="margin:16px 0;text-align:center"></div><div id="calendarGrid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px"></div></div><div class="card" id="calendarDetail"></div></section>
 <section id="fuel" class="hidden">
 
 <button class="back" onclick="openPage('home')">← Главная</button>
@@ -477,6 +478,13 @@ function saveNote(){const type=el("noteType").value,client=el("noteClient").valu
 function editNote(n){editingNote=n.id;el("noteType").value=n.type;el("noteClient").value=n.client||"";el("noteLiters").value=n.liters||"";el("noteWhen").value=n.when||"";el("noteText").value=n.text||"";el("noteFuelType").value=n.fuelType||"diesel";el("noteSave").textContent="Сохранить изменения";el("noteCancel").classList.remove("hidden");noteFields();el("noteType").scrollIntoView({block:"center"})}
 function renderNotes(){const list=el("noteHistory");list.replaceChildren();el("noteClients").replaceChildren(...read(KEYS.clients,[]).filter(x=>typeof x==="string").map(x=>new Option(x,x)));const a=notesData().sort((a,b)=>Number(a.done)-Number(b.done)||(a.when||"9999").localeCompare(b.when||"9999"));if(!a.length)list.textContent="Нет заметок";for(const n of a){const item=document.createElement("div");item.className="item";const title=document.createElement("strong");title.textContent=(n.done?"✓ ":"")+(n.type==="fuel"?n.client+" · "+n.liters+" л · "+typeName(n.fuelType):n.text);item.append(title);if(n.when)item.append(makeRow("Срок",n.when.replace("T"," ")));if(!n.done&&n.when&&new Date(n.when)<new Date())item.append(makeRow("Статус","Просрочено"));if(n.type==="fuel"&&n.text)item.append(makeRow("Заметка",n.text));for(const [label,fn] of [[n.done?"Вернуть в задачи":"Выполнено",()=>{write("businessNotesV1",notesData().map(x=>x.id===n.id?{...x,done:!x.done}:x));renderNotes()}],["Редактировать",()=>editNote(n)],["Удалить",()=>{if(confirm("Удалить заметку?")){write("businessNotesV1",notesData().filter(x=>x.id!==n.id));if(editingNote===n.id)resetNote();renderNotes()}}]]){const b=document.createElement("button");b.className="action secondary";b.textContent=label;b.onclick=fn;item.append(b)}list.append(item)}}
 
+
+function openClientGraph(name){graphHidden=false;openPage("clientDetail");if(name){el("clientGraphName").value=name;renderGraph();}}
+let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),calendarSelected=dateKey(new Date());
+function moveCalendar(n){calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+n,1);calendarSelected=dateKey(calendarMonth);renderCalendar();}
+function calendarFigures(start,end){const f=allSales().filter(x=>inPeriod(x.date,start,end)),p=partsData().filter(x=>inPeriod(x.date,start,end)),e=expenseData().filter(x=>inPeriod(x.date,start,end)),d=getDebts().filter(x=>x.paid&&x.paidDate&&inPeriod(x.paidDate,start,end));const diesel=sum(f.filter(x=>x.fuelType==="diesel"),"profit"),petrol=sum(f.filter(x=>x.fuelType==="petrol"),"profit"),parts=sum(p,"profit"),expenses=sum(e,"amount");return {diesel,petrol,parts,expenses,paid:sum(d,"amount"),net:diesel+petrol+parts-expenses};}
+function renderCalendar(){const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth(),last=new Date(y,m+1,0).getDate(),grid=el("calendarGrid");el("calendarMonth").textContent=calendarMonth.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});el("calendarTotal").textContent="Чистая прибыль за месяц: "+money(calendarFigures(dateKey(calendarMonth),dateKey(new Date(y,m,last))).net);grid.replaceChildren();for(const day of ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"]){const t=document.createElement("div");t.style.cssText="text-align:center;font-size:11px;color:#b9a8d1";t.textContent=day;grid.append(t);}for(let i=0;i<(calendarMonth.getDay()+6)%7;i++)grid.append(document.createElement("div"));for(let i=1;i<=last;i++){const key=dateKey(new Date(y,m,i)),v=calendarFigures(key,key).net,b=document.createElement("button");b.type="button";b.style.cssText="min-width:0;padding:5px 0;height:53px;border:1px solid #49345d;border-radius:7px;color:#f5f0ff;background:"+(key===calendarSelected?"#63319a":"#241b30");const day=document.createElement("div"),amount=document.createElement("div");day.textContent=i;amount.textContent=Number(v.toFixed(0)).toLocaleString("ru-RU");amount.style.cssText="font-size:10px;overflow-wrap:anywhere;color:"+(v<0?"#f87171":"#d8b4fe");b.append(day,amount);b.onclick=()=>{calendarSelected=key;renderCalendar()};grid.append(b);}const f=calendarFigures(calendarSelected,calendarSelected),detail=el("calendarDetail");detail.replaceChildren();const h=document.createElement("h3");h.textContent=formatDate(calendarSelected);detail.append(h,makeRow("Дизель",money(f.diesel)),makeRow("Бензин",money(f.petrol)),makeRow("Запчасти",money(f.parts)),makeRow("Расходы",money(f.expenses)),makeRow("Оплаченные долги (отдельно)",money(f.paid)),makeRow("Чистая прибыль",money(f.net),true));}
+
 let graphHidden=false;
 function renderGraph(){
  const sel=el("clientGraphName"),old=sel.value,all=allSales(),names=[...new Set(all.map(x=>x.client||"Без клиента"))].sort();
@@ -599,9 +607,9 @@ function typeName(type){
 
 // НАВИГАЦИЯ
 
-function openPage(page){
+function openPage(page,keepPeriod=false){
 
- ["home","fuel","parts","notes","debts","stats","expenses"].forEach(id=>{
+ ["home","fuel","parts","notes","debts","stats","expenses","clientDetail","profitCalendar"].forEach(id=>{
   el(id).classList.add("hidden");
  });
 
@@ -622,9 +630,11 @@ function openPage(page){
  }
 
  if(page==="stats"){
-  selectPeriod("today");
+  if(keepPeriod)renderStats();else selectPeriod("today");
  }
 
+ if(page==="clientDetail")renderGraph();
+ if(page==="profitCalendar")renderCalendar();
  if(page==="home"){
   updateDashboard();
  }
@@ -1118,6 +1128,8 @@ function deleteSale(type,index){
  if(!el("stats").classList.contains("hidden")){
   renderStats();
  }
+ if(!el("clientDetail").classList.contains("hidden"))renderGraph();
+ if(!el("profitCalendar").classList.contains("hidden"))renderCalendar();
 }
 
 function renderHistory(){
@@ -1481,7 +1493,6 @@ function renderStats(){
 
  renderClientStats(sales);
  renderExtraStats(start,end);
- renderGraph();
 
  const paidDebts=valid
  ?getDebts().filter(d=>
@@ -1565,17 +1576,18 @@ function renderClientStats(sales){
   );
 
   item.appendChild(
-   makeRow("Дизель",sum(diesel,"actual")+" л факт.")
+   makeRow("Дизель",sum(diesel,"sold")+" л")
   );
 
   item.appendChild(
-   makeRow("Бензин",sum(petrol,"actual")+" л факт.")
+   makeRow("Бензин",sum(petrol,"sold")+" л")
   );
 
   item.appendChild(
    makeRow("Оборот",money(turnover(list)))
   );
 
+  const button=document.createElement("button");button.className="action secondary";button.textContent="График клиента";button.onclick=()=>openClientGraph(name);item.append(button);
   box.appendChild(item);
 
  });
@@ -1677,6 +1689,8 @@ function refreshApp(){
  if(!el("stats").classList.contains("hidden")){
   renderStats();
  }
+ if(!el("clientDetail").classList.contains("hidden"))renderGraph();
+ if(!el("profitCalendar").classList.contains("hidden"))renderCalendar();
 
 }
 
@@ -2174,7 +2188,7 @@ generatePurchaseReport();
 <script>
 (function(){
 
- const APP_VERSION = 8;
+ const APP_VERSION = 9;
 
  const VERSION_KEY = "businessConfirmedVersion";
 
