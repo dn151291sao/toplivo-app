@@ -1,5 +1,4 @@
 
-
 import {
  auth,
  db,
@@ -25,7 +24,8 @@ const DATA_KEYS = [
  "dieselDiscountPrice",
  "petrolDiscountPrice",
  "businessPartsV1",
- "businessExpensesV1"
+ "businessExpensesV1",
+ "businessPartClientsV1"
 ];
 
 const BACKUP_KEY = "businessBackupBeforeCloudV1";
@@ -117,13 +117,18 @@ function hasBusinessData(data){
    data.businessExpensesV1 || "[]"
   );
 
+  const partClients = JSON.parse(
+   data.businessPartClientsV1 || "[]"
+  );
+
   return Boolean(
    clients.length ||
    debts.length ||
    sales.diesel?.length ||
    sales.petrol?.length ||
    parts.length ||
-   expenses.length
+   expenses.length ||
+   partClients.length
   );
 
  }catch(error){
@@ -172,7 +177,7 @@ export async function startSync({
 
  const reference = doc(
   db,
-  "users",
+  user.uid ? "users" : "users",
   user.uid,
   "business",
   "main"
