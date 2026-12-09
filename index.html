@@ -57,6 +57,7 @@ hr{border-color:#392747}
 .login-error{color:#f87171;font-size:13px;margin-top:15px}
 button:disabled{opacity:.6;cursor:default}
 </style>
+<link rel="manifest" href="./manifest.json">
 </head>
 
 <body>
@@ -422,6 +423,7 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 <!-- ЗАМЕТКИ -->
 
 <section id="notes" class="hidden">
+<div class="card"><button type="button" class="action" id="pushEnable">🔔 Включить уведомления</button><p id="pushStatus" role="status">Тестовое подключение уведомлений</p><textarea id="pushToken" readonly hidden style="width:100%;height:90px" aria-label="Токен для теста"></textarea><button type="button" class="action secondary" id="pushCopy" hidden>Копировать токен для теста</button></div>
 
 <button class="back" onclick="openPage('home')">← Главная</button>
 
@@ -2188,7 +2190,7 @@ generatePurchaseReport();
 <script>
 (function(){
 
- const APP_VERSION = 9;
+ const APP_VERSION = 10;
 
  const VERSION_KEY = "businessConfirmedVersion";
 
@@ -2299,5 +2301,32 @@ generatePurchaseReport();
 
 
  
+<script type="module">
+const btn=document.getElementById('pushEnable'), status=document.getElementById('pushStatus'), tokenBox=document.getElementById('pushToken'), copy=document.getElementById('pushCopy');
+let listening=false;
+btn.addEventListener('click',async()=>{
+ if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window)){status.textContent='Откройте приложение с домашнего экрана iPhone (iOS 16.4 или новее).';return;}
+ btn.disabled=true;
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted')throw new Error('Разрешение не получено. Проверьте настройки уведомлений iPhone.');
+  status.textContent='Подключение Firebase…';
+  const {auth}=await import('./firebase.js');
+  if(!auth.currentUser)throw new Error('Войдите в приложение.');
+  const {getApp}=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js');
+  const {getMessaging,getToken,isSupported,onMessage}=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js');
+  if(!await isSupported())throw new Error('Этот браузер не поддерживает Firebase Messaging.');
+  await navigator.serviceWorker.register('./firebase-messaging-sw.js',{scope:'./'});
+  const registration=await navigator.serviceWorker.ready;
+  const messaging=getMessaging(getApp());
+  const token=await getToken(messaging,{vapidKey:'BO38zxy_Ljgprshe3VcbMqQr0ToxfUnOBjkRV8n6TJwpKt3ddKW7RKp78aJEuJCWHfWgzbxA4h_1L0ZapnKwD7w',serviceWorkerRegistration:registration});
+  if(!token)throw new Error('Firebase не вернул токен.');
+  tokenBox.value=token;tokenBox.hidden=false;copy.hidden=false;
+  status.textContent='Устройство зарегистрировано. Автоматические напоминания пока не подключены.';
+  if(!listening){onMessage(messaging,p=>{status.textContent=(p.notification?.title||p.data?.title||'Мой бизнес')+': '+(p.notification?.body||p.data?.body||'Получено уведомление');});listening=true;}
+ }catch(e){status.textContent='Ошибка: '+e.message;console.error(e);}finally{btn.disabled=false;}
+});
+copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(tokenBox.value);status.textContent='Токен скопирован. Вставьте его в Firebase Console для теста.';}catch(e){tokenBox.focus();tokenBox.select();status.textContent='Скопируйте выделенный токен вручную.';}});
+</script>
 </body>
 </html>
