@@ -1,3 +1,4 @@
+// First Cloudflare deployment
 export default {
   async fetch(request, env) {
     try {
