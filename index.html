@@ -1768,50 +1768,54 @@ updateDashboard();
 
 <!-- FIREBASE И АВТОРИЗАЦИЯ -->
 
+
+<!-- FIREBASE И СИНХРОНИЗАЦИЯ -->
+
 <script type="module">
 
 const OWNER_UID="bav6YTOs2TdSixaj0Z7qwxbzVul1";
 
 const status=document.querySelector(".status");
-
 const loginScreen=document.getElementById("loginScreen");
-
 const businessApp=document.getElementById("businessApp");
-
 const loginButton=document.getElementById("loginButton");
-
 const loginError=document.getElementById("loginError");
-
 const loginForm=document.getElementById("loginForm");
 
+let stopSync=null;
+
 function setStatus(text,color){
-
  status.textContent="● "+text;
-
  status.style.color=color;
+}
+
+function refreshApp(){
+
+ renderClients();
+ restoreLastClient();
+ loadPrices();
+ renderHistory();
+ renderDebts();
+ updateDashboard();
+
+ if(!el("stats").classList.contains("hidden")){
+  renderStats();
+ }
+
 }
 
 try{
 
  const {
-
   auth,
-
-  db,
-
   signInWithEmailAndPassword,
-
   onAuthStateChanged,
-
-  signOut,
-
-  doc,
-
-  getDoc
-
+  signOut
  }=await import("./firebase.js");
 
- setStatus("Проверка входа","#b9a8d1");
+ const {
+  startSync
+ }=await import("./sync.js");
 
  loginForm.addEventListener("submit",async event=>{
 
@@ -1821,46 +1825,24 @@ try{
 
   const password=document.getElementById("loginPassword").value;
 
-  if(!email||!password){
-
-   loginError.textContent="Введите почту и пароль";
-
-   return;
-
-  }
-
   loginButton.disabled=true;
-
   loginButton.textContent="Вход...";
-
   loginError.textContent="";
 
   try{
 
-   await signInWithEmailAndPassword(auth,email,password);
+   await signInWithEmailAndPassword(
+    auth,email,password
+   );
 
   }catch(error){
 
    console.error(error);
 
-   if(error.code==="auth/network-request-failed"){
-
-    loginError.textContent="Нет подключения к интернету";
-
-   }else if(error.code==="auth/too-many-requests"){
-
-    loginError.textContent="Слишком много попыток. Попробуйте позже";
-
-   }else{
-
-    loginError.textContent="Не удалось войти. Проверьте почту и пароль";
-
-   }
-
-  }finally{
+   loginError.textContent=
+    "Не удалось войти. Проверьте почту, пароль и интернет.";
 
    loginButton.disabled=false;
-
    loginButton.textContent="Войти";
 
   }
@@ -1869,17 +1851,19 @@ try{
 
  onAuthStateChanged(auth,async user=>{
 
-  if(!user){
+  if(stopSync){
+   stopSync();
+   stopSync=null;
+  }
 
-   businessApp.hidden=true;
+  businessApp.hidden=true;
+
+  if(!user){
 
    loginScreen.classList.remove("hidden");
 
    loginButton.disabled=false;
-
    loginButton.textContent="Войти";
-
-   setStatus("Не выполнен вход","#b9a8d1");
 
    return;
 
@@ -1887,17 +1871,9 @@ try{
 
   if(user.uid!==OWNER_UID){
 
-   businessApp.hidden=true;
-
-   loginScreen.classList.remove("hidden");
-
    loginError.textContent="Доступ запрещён";
 
-   try{
-    await signOut(auth);
-   }catch(error){
-    console.error(error);
-   }
+   await signOut(auth);
 
    return;
 
@@ -1905,37 +1881,57 @@ try{
 
   document.getElementById("loginPassword").value="";
 
-  loginScreen.classList.add("hidden");
-
-  businessApp.hidden=false;
-
-  setStatus("Проверка базы","#facc15");
-
-  updateDashboard();
+  loginButton.disabled=true;
+  loginButton.textContent="Синхронизация...";
+  loginError.textContent="Подключение к облачной базе";
 
   try{
 
-   const reference=doc(db,"users",user.uid);
+   const stop=await startSync({
 
-   const snapshot=await getDoc(reference);
+    onUpdate:refreshApp,
 
-   if(auth.currentUser?.uid!==user.uid)return;
+    onStatus:setStatus
 
-   if(!snapshot.metadata.fromCache){
+   });
 
-    setStatus("Firebase: доступ есть","#4ade80");
+   if(auth.currentUser?.uid!==user.uid){
 
-   }else{
+    stop();
 
-    setStatus("Нет связи с сервером","#facc15");
+    return;
 
    }
+
+   stopSync=stop;
+
+   refreshApp();
+
+   loginError.textContent="";
+
+   loginScreen.classList.add("hidden");
+
+   businessApp.hidden=false;
 
   }catch(error){
 
    console.error(error);
 
-   setStatus("Ошибка доступа","#f87171");
+   if(auth.currentUser?.uid!==user.uid)return;
+
+   loginScreen.classList.add("hidden");
+
+   businessApp.hidden=false;
+
+   setStatus("Только локальные данные","#facc15");
+
+   refreshApp();
+
+   alert(
+    "Облачная синхронизация не запущена.\n\n"+
+    "Данные остаются на устройстве.\n\n"+
+    error.message
+   );
 
   }
 
@@ -1947,7 +1943,7 @@ try{
 
   loginScreen.classList.remove("hidden");
 
-  loginError.textContent="Ошибка авторизации. Обновите страницу";
+  loginError.textContent="Ошибка авторизации. Обновите страницу.";
 
  });
 
@@ -1955,10 +1951,10 @@ try{
 
  console.error(error);
 
- loginError.textContent="Не удалось подключить Firebase. Проверьте интернет и обновите страницу.";
+ loginError.textContent=
+  "Ошибка подключения Firebase. Обновите страницу.";
 
  loginButton.disabled=true;
-
  loginButton.textContent="Ошибка подключения";
 
 }
