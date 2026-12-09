@@ -131,6 +131,7 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 <strong id="totalDebt">0 грн</strong>
 </div>
 
+<button class="action secondary" onclick="openPage('expenses')">💸 Расходы</button>
 <button class="action" onclick="openPage('debts')">💜 Долги клиентов</button>
 
 </div>
@@ -195,7 +196,7 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 
 <hr>
 
-<div id="statsDetails"></div>
+<div id="statsDetails"></div><div id="extraStats"></div>
 
 </div>
 
@@ -211,7 +212,7 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 
 <div class="card">
 <h3>👥 Статистика по клиентам</h3>
-<div id="statsClients">Продаж пока нет</div>
+<select id="clientGraphName" onchange="renderGraph()"></select><select id="clientGraphPeriod" onchange="renderGraph()"><option value="all">Всё время</option><option value="week">Последние 7 дней</option><option value="month">Последние 30 дней</option><option value="custom">Период отчёта</option></select><select id="clientGraphFuel" onchange="renderGraph()"><option value="all">Всё топливо</option><option value="diesel">Дизель</option><option value="petrol">Бензин</option></select><select id="clientGraphMetric" onchange="renderGraph()"><option value="profit">Прибыль</option><option value="actual">Литры фактически</option><option value="income">Оборот</option></select><div id="clientGraph"></div><div id="statsClients">Продаж пока нет</div>
 </div>
 
 <div class="card">
@@ -401,11 +402,17 @@ onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openP
 <h2>⚙️ Запчасти</h2>
 
 <div class="card">
-Раздел запчастей добавим следующим этапом.
+<label>Для кого</label><select id="partClient" onchange="partPreview()"></select><button class="action secondary" onclick="newPartClient()">＋ Клиент</button>
+<label>Сумма продажи / исходная цена</label><input id="partAmount" type="number" min="0.01" step="0.01" inputmode="decimal" oninput="partPreview()">
+<label>Комментарий</label><input id="partComment" placeholder="Название запчасти">
+<div id="partPayBox"><label>Оплата</label><select id="partPay"><option value="paid">Оплачено</option><option value="debt">В долг</option></select></div>
+<div id="partPreview"></div><button class="action" onclick="savePart()">Сохранить</button>
+</div><div class="card"><h3>История запчастей</h3><div id="partHistory"></div>
 </div>
 
 </section>
 
+<section id="expenses" class="hidden"><button class="back" onclick="openPage('home')">← Главная</button><h2>💸 Расходы</h2><div class="card"><label>Сумма</label><input id="expenseAmount" type="number" min="0.01" step="0.01" inputmode="decimal"><label>Комментарий</label><input id="expenseComment"><button class="action" onclick="saveExpense()">Сохранить расход</button></div><div class="card" id="expenseHistory"></div></section>
 <!-- ЗАМЕТКИ -->
 
 <section id="notes" class="hidden">
@@ -441,6 +448,20 @@ const KEYS={
 };
 
 const COEFFICIENT=0.92;
+
+function partsData(){return read("businessPartsV1",[])}
+function expenseData(){return read("businessExpensesV1",[])}
+function cents(n){return Math.round(n*100)/100}
+function newPartClient(){const name=prompt("Имя клиента")?.trim();if(!name)return;const a=getClients();if(!a.includes(name)){a.push(name);write(KEYS.clients,a)}renderExtra();el("partClient").value="c:"+name;partPreview()}
+function partPreview(){const self=el("partClient").value==="self",a=number(el("partAmount").value),cost=cents(a*.92);el("partPayBox").classList.toggle("hidden",self);fillRows("partPreview",[["Моя цена",money(cost)],[self?"Расход":"Прибыль",money(self?cost:cents(a-cost)),true]])}
+function savePart(){const who=el("partClient").value,a=cents(Number(el("partAmount").value));if(!who||!Number.isFinite(a)||a<=0)return alert("Выберите клиента и сумму");const self=who==="self",cost=cents(a*.92),date=new Date().toISOString(),id=Date.now(),client=self?"Для себя":who.slice(2),comment=el("partComment").value.trim(),debt=!self&&el("partPay").value==="debt";const p=partsData();p.push({id,date,client,amount:a,cost,profit:self?0:cents(a-cost),self,debt,comment});write("businessPartsV1",p);if(self){const e=expenseData();e.push({id,date,amount:cost,comment:"Запчасти: "+comment,partId:id});write("businessExpensesV1",e)}if(debt){const d=getDebts();d.push({id,date,client,amount:a,comment:"Запчасти: "+comment,paid:false,partId:id});write(KEYS.debts,d)}el("partAmount").value="";el("partComment").value="";renderExtra();updateDashboard()}
+function saveExpense(){const amount=cents(Number(el("expenseAmount").value));if(!Number.isFinite(amount)||amount<=0)return alert("Введите сумму");const a=expenseData();a.push({id:Date.now(),date:new Date().toISOString(),amount,comment:el("expenseComment").value.trim()});write("businessExpensesV1",a);el("expenseAmount").value="";el("expenseComment").value="";renderExtra();updateDashboard()}
+function deletePart(id){if(!confirm("Удалить операцию и связанный расход/неоплаченный долг?"))return; if(getDebts().some(d=>d.partId===id&&d.paid))return alert("Нельзя удалить продажу с погашенным долгом");write("businessPartsV1",partsData().filter(x=>x.id!==id));write("businessExpensesV1",expenseData().filter(x=>x.partId!==id));write(KEYS.debts,getDebts().filter(x=>x.partId!==id));renderExtra();updateDashboard()}
+function deleteExpense(id){if(!confirm("Удалить расход?"))return;write("businessExpensesV1",expenseData().filter(x=>x.id!==id));renderExtra();updateDashboard()}
+function renderExtra(){const sel=el("partClient"),old=sel.value;sel.replaceChildren(new Option("Выбрать клиента",""),new Option("Для себя","self"),...getClients().map(n=>new Option(n,"c:"+n)));if([...sel.options].some(o=>o.value===old))sel.value=old;partPreview();for(const [id,list,isPart] of [["partHistory",partsData(),true],["expenseHistory",expenseData(),false]]){const box=el(id);box.replaceChildren();for(const x of [...list].reverse()){const item=document.createElement("div");item.className="item";item.append(makeRow(formatDate(dateKey(x.date)),money(x.amount)),makeRow(isPart?x.client:"Расход",x.comment||"—"));if(isPart)item.append(makeRow("Закупка",money(x.cost)),makeRow("Прибыль",money(x.profit)));if(isPart||!x.partId){const b=document.createElement("button");b.className="action secondary";b.textContent="Удалить";b.onclick=()=>isPart?deletePart(x.id):deleteExpense(x.id);item.append(b)}box.append(item)}}}
+function renderExtraStats(start,end){const p=partsData().filter(x=>inPeriod(x.date,start,end)),e=expenseData().filter(x=>inPeriod(x.date,start,end)),fuel=allSales().filter(x=>inPeriod(x.date,start,end)),gross=sum(fuel,"profit")+sum(p,"profit");el("statsProfit").textContent=money(gross);fillRows("extraStats",[["Закупка запчастей",money(sum(p,"cost"))],["Прибыль запчастей",money(sum(p,"profit"))],["Расходы",money(sum(e,"amount"))],["После расходов",money(gross-sum(e,"amount")),true]])}
+function renderGraph(){const sel=el("clientGraphName"),old=sel.value,all=allSales(),names=[...new Set(all.map(x=>x.client||"Без клиента"))].sort();sel.replaceChildren(...names.map(n=>new Option(n,n)));if(names.includes(old))sel.value=old;const box=el("clientGraph");box.replaceChildren();let a=all.filter(x=>(x.client||"Без клиента")===sel.value);const fuel=el("clientGraphFuel").value,period=el("clientGraphPeriod").value,k=el("clientGraphMetric").value;if(fuel!=="all")a=a.filter(x=>x.fuelType===fuel);let start,end=dateKey(new Date());if(period==="custom")({start,end}=getPeriod());else if(period!=="all"){const d=new Date();d.setDate(d.getDate()-(period==="week"?6:29));start=dateKey(d)}else start=a.map(x=>dateKey(x.date)).filter(Boolean).sort()[0];a=a.filter(x=>inPeriod(x.date,start,end));const val=x=>number(x[k])+(k==="income"?number(x.delivery):0),groups=new Map();for(const x of a){const d=dateKey(x.date);groups.set(d,(groups.get(d)||0)+val(x))}box.append(makeRow("Итого",k==="actual"?sum(a,k)+" л":money(a.reduce((t,x)=>t+val(x),0))),makeRow("Заказов",a.length));if(!a.length)return;const canvas=document.createElement("canvas");canvas.width=660;canvas.height=340;canvas.style.width="100%";box.append(canvas);const ctx=canvas.getContext("2d"),days=Math.max(1,Math.round((Date.parse(end)-Date.parse(start))/86400000)),values=[...groups.values(),0],lo=Math.min(...values),hi=Math.max(...values,lo+1),X=d=>90+(Date.parse(d)-Date.parse(start))/86400000/days*540,Y=v=>270-(v-lo)/(hi-lo)*230;ctx.font="22px sans-serif";ctx.fillStyle="#c7b6d9";for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);ctx.fillText(Math.round(v),0,y);ctx.strokeStyle="#51405f";ctx.beginPath();ctx.moveTo(90,y);ctx.lineTo(630,y);ctx.stroke()}ctx.strokeStyle="#c084fc";ctx.lineWidth=4;ctx.beginPath();const step=Math.max(1,Math.ceil(days/2000));for(let i=0;i<=days;i+=step){const d=new Date(Date.parse(start)+i*86400000).toISOString().slice(0,10),x=X(d),y=Y(groups.get(d)||0);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();for(const [d,v] of groups){ctx.fillStyle="#c084fc";ctx.beginPath();ctx.arc(X(d),Y(v),5,0,Math.PI*2);ctx.fill()}ctx.fillStyle="#c7b6d9";ctx.fillText(formatDate(start),90,315);ctx.textAlign="right";ctx.fillText(formatDate(end),630,315);for(const x of a.sort((a,b)=>new Date(b.date)-new Date(a.date))){box.append(makeRow(formatDate(dateKey(x.date))+" · "+typeName(x.fuelType),money(x.profit),true),makeRow("Фактически",number(x.actual)+" л"))}}
+
 
 let selectedFuel="diesel";
 let selectedPeriod="today";
@@ -521,12 +542,13 @@ function typeName(type){
 
 function openPage(page){
 
- ["home","fuel","parts","notes","debts","stats"].forEach(id=>{
+ ["home","fuel","parts","notes","debts","stats","expenses"].forEach(id=>{
   el(id).classList.add("hidden");
  });
 
  el(page).classList.remove("hidden");
 
+ if(page==="parts"||page==="expenses")renderExtra();
  if(page==="fuel"){
   renderClients();
   restoreLastClient();
@@ -1398,6 +1420,8 @@ function renderStats(){
  ]);
 
  renderClientStats(sales);
+ renderExtraStats(start,end);
+ renderGraph();
 
  const paidDebts=valid
  ?getDebts().filter(d=>
@@ -1510,7 +1534,7 @@ function updateDashboard(){
  el("todayCount").textContent=todaySales.length;
 
  el("todayProfit").textContent=
-  money(sum(todaySales,"profit"));
+  money(sum(todaySales,"profit")+sum(partsData().filter(x=>dateKey(x.date)===today),"profit")-sum(expenseData().filter(x=>dateKey(x.date)===today),"amount"));
 
  const unpaid=getDebts().filter(d=>!d.paid);
 
@@ -1587,6 +1611,7 @@ function refreshApp(){
  renderHistory();
  renderDebts();
  updateDashboard();
+ if(!el("parts").classList.contains("hidden")||!el("expenses").classList.contains("hidden"))renderExtra();
 
  if(!el("stats").classList.contains("hidden")){
   renderStats();
@@ -1605,7 +1630,7 @@ try{
 
  const {
   startSync
- }=await import("./sync.js?v=2");
+ }=await import("./sync.js?v=3");
 
  loginForm.addEventListener("submit",async event=>{
 
@@ -1967,7 +1992,9 @@ const petrol=fuelReport(
 sales,"petrol","БЕНЗИН"
 );
 
-const total=diesel.total+petrol.total;
+const parts=partsData().filter(x=>inPeriod(x.date,start,end));
+const expenses=expenseData().filter(x=>inPeriod(x.date,start,end));
+const total=diesel.total+petrol.total+sum(parts,"cost");
 
 const period=start===end
 ?formatDate(start)
@@ -1980,6 +2007,10 @@ diesel.text,
 "",
 petrol.text,
 "",
+"ЗАПЧАСТИ — закупка: "+reportMoney(sum(parts,"cost"))+" грн",
+"Прибыль запчастей: "+reportMoney(sum(parts,"profit"))+" грн",
+"Расходы: "+reportMoney(sum(expenses,"amount"))+" грн",
+"Прибыль после расходов: "+reportMoney(sum(sales,"profit")+sum(parts,"profit")-sum(expenses,"amount"))+" грн",
 "ИТОГО К ВОЗВРАТУ: "+
 reportMoney(total)+" грн"
 ].join("\n");
@@ -2082,7 +2113,7 @@ generatePurchaseReport();
 <script>
 (function(){
 
- const APP_VERSION = 5;
+ const APP_VERSION = 6;
 
  const VERSION_KEY = "businessConfirmedVersion";
 
